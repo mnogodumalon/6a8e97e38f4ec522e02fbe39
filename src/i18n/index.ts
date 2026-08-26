@@ -875,22 +875,10 @@ export const LABELS: Record<CoreLocale, LabelBundle> = {
         },
         "lookups": {
           "beschaeftigungsart": {
-            "vollzeit": {
-              "label": "Vollzeit",
-              "translations": null
-            },
-            "teilzeit": {
-              "label": "Teilzeit",
-              "translations": null
-            },
-            "minijob": {
-              "label": "Minijob",
-              "translations": null
-            },
-            "aushilfe": {
-              "label": "Aushilfe",
-              "translations": null
-            }
+            "vollzeit": "Vollzeit",
+            "teilzeit": "Teilzeit",
+            "minijob": "Minijob",
+            "aushilfe": "Aushilfe"
           }
         }
       },
@@ -907,30 +895,12 @@ export const LABELS: Record<CoreLocale, LabelBundle> = {
         },
         "lookups": {
           "schichtfarbe": {
-            "gruen": {
-              "label": "Grün",
-              "translations": null
-            },
-            "blau": {
-              "label": "Blau",
-              "translations": null
-            },
-            "gelb": {
-              "label": "Gelb",
-              "translations": null
-            },
-            "orange": {
-              "label": "Orange",
-              "translations": null
-            },
-            "rot": {
-              "label": "Rot",
-              "translations": null
-            },
-            "grau": {
-              "label": "Grau",
-              "translations": null
-            }
+            "gruen": "Grün",
+            "blau": "Blau",
+            "gelb": "Gelb",
+            "orange": "Orange",
+            "rot": "Rot",
+            "grau": "Grau"
           }
         }
       },
@@ -946,22 +916,10 @@ export const LABELS: Record<CoreLocale, LabelBundle> = {
         },
         "lookups": {
           "status": {
-            "geplant": {
-              "label": "Geplant",
-              "translations": null
-            },
-            "bestaetigt": {
-              "label": "Bestätigt",
-              "translations": null
-            },
-            "abwesend": {
-              "label": "Abwesend",
-              "translations": null
-            },
-            "vertretung": {
-              "label": "Vertretung",
-              "translations": null
-            }
+            "geplant": "Geplant",
+            "bestaetigt": "Bestätigt",
+            "abwesend": "Abwesend",
+            "vertretung": "Vertretung"
           }
         }
       }
@@ -986,22 +944,10 @@ export const LABELS: Record<CoreLocale, LabelBundle> = {
         },
         "lookups": {
           "beschaeftigungsart": {
-            "vollzeit": {
-              "label": "Vollzeit",
-              "translations": null
-            },
-            "teilzeit": {
-              "label": "Teilzeit",
-              "translations": null
-            },
-            "minijob": {
-              "label": "Minijob",
-              "translations": null
-            },
-            "aushilfe": {
-              "label": "Aushilfe",
-              "translations": null
-            }
+            "vollzeit": "Full-time",
+            "teilzeit": "Part-time",
+            "minijob": "Mini job",
+            "aushilfe": "Casual"
           }
         }
       },
@@ -1018,30 +964,12 @@ export const LABELS: Record<CoreLocale, LabelBundle> = {
         },
         "lookups": {
           "schichtfarbe": {
-            "gruen": {
-              "label": "Grün",
-              "translations": null
-            },
-            "blau": {
-              "label": "Blau",
-              "translations": null
-            },
-            "gelb": {
-              "label": "Gelb",
-              "translations": null
-            },
-            "orange": {
-              "label": "Orange",
-              "translations": null
-            },
-            "rot": {
-              "label": "Rot",
-              "translations": null
-            },
-            "grau": {
-              "label": "Grau",
-              "translations": null
-            }
+            "gruen": "Green",
+            "blau": "Blue",
+            "gelb": "Yellow",
+            "orange": "Orange",
+            "rot": "Red",
+            "grau": "Grey"
           }
         }
       },
@@ -1057,22 +985,10 @@ export const LABELS: Record<CoreLocale, LabelBundle> = {
         },
         "lookups": {
           "status": {
-            "geplant": {
-              "label": "Geplant",
-              "translations": null
-            },
-            "bestaetigt": {
-              "label": "Bestätigt",
-              "translations": null
-            },
-            "abwesend": {
-              "label": "Abwesend",
-              "translations": null
-            },
-            "vertretung": {
-              "label": "Vertretung",
-              "translations": null
-            }
+            "geplant": "Planned",
+            "bestaetigt": "Confirmed",
+            "abwesend": "Absent",
+            "vertretung": "Substitute"
           }
         }
       }

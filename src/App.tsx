@@ -17,6 +17,8 @@ import SchichttypenDetailPage from '@/pages/SchichttypenDetailPage';
 import SchichtplanungPage from '@/pages/SchichtplanungPage';
 import SchichtplanungDetailPage from '@/pages/SchichtplanungDetailPage';
 // <custom:imports>
+const IntentSchichtEinplanenPage = lazy(() => import('@/pages/intents/SchichtEinplanenPage'));
+const IntentSchichtStatusPage = lazy(() => import('@/pages/intents/SchichtStatusPage'));
 // </custom:imports>
 
 // Lazy: public pages live outside <Layout> and only load on /#/public/:slug —
@@ -65,6 +67,8 @@ export default function App() {
                 <Route path="admin" element={<AdminPage />} />
                 <Route path="verwaltung/oeffentliche-seiten" element={<PublicPagesAdmin />} />
                 {/* <custom:routes> */}
+                <Route path="intents/schicht-einplanen" element={<Suspense fallback={null}><IntentSchichtEinplanenPage /></Suspense>} />
+                <Route path="intents/schicht-status" element={<Suspense fallback={null}><IntentSchichtStatusPage /></Suspense>} />
                 {/* </custom:routes> */}
               </Route>
             </Routes>
