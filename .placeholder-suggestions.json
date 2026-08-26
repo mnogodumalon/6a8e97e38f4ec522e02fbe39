@@ -1,0 +1,28 @@
+{
+  "MitarbeiterDialog.tsx": {
+    "vorname": "z. B. Max",
+    "nachname": "z. B. Müller",
+    "abteilung": "z. B. Lager, Verkauf",
+    "position": "z. B. Lagermeister",
+    "telefon": "z. B. +49 123 456789",
+    "email": "z. B. max@beispiel.de",
+    "beschaeftigungsart": "z. B. Vollzeit, Teilzeit",
+    "eintrittsdatum": "Wann tritt der Mitarbeiter ein?",
+    "notizen": "Besonderheiten, Qualifikationen, Anmerkungen..."
+  },
+  "SchichttypenDialog.tsx": {
+    "schichtname": "z. B. Frühschicht, Spätschicht",
+    "startzeit": "z. B. 06:00, 8:00 Uhr",
+    "endzeit": "z. B. 14:00, 16:00 Uhr",
+    "schichtfarbe": "Farbe auswählen",
+    "bereich": "z. B. Produktion, Verwaltung",
+    "beschreibung": "Anforderungen, Besonderheiten der Schicht..."
+  },
+  "SchichtplanungDialog.tsx": {
+    "datum": "Welcher Tag?",
+    "mitarbeiter": "Mitarbeiter wählen",
+    "schichttyp": "Schichttyp auswählen",
+    "status": "Status wählen",
+    "notizen": "Spezielle Anmerkungen zur Schicht..."
+  }
+}

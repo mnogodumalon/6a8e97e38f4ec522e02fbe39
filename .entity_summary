@@ -1,0 +1,35 @@
+Legend: `!` after a field name = required (from the app's base view) —
+a step form that writes such a field must not submit it empty.
+A lookup field lists its keys after the type (`[lookup/select: a|b|c]`);
+these are the ONLY valid write values — quote them into the brief verbatim,
+the matching labels come from LOOKUP_OPTIONS at runtime.
+`⚙` lists the service methods for that entity, spelled exactly.
+`✚` lists the entity's Enriched* fields and its enrich() signature,
+spelled exactly — quote both verbatim; an invented enriched field or
+a missing map is a guaranteed type error.
+
+Modules — copy these paths verbatim into a subagent brief:
+  @/types/app                            entity types, APP_IDS, LOOKUP_OPTIONS
+  @/types/enriched                       EnrichedSchichtplanung — the COMPLETE list, no other Enriched* type exists
+  @/lib/enrich                           the enrich functions — exact fields and signatures on the `✚` line of each entity below; every listed map is REQUIRED, and no other enriched field exists
+  @/services/livingAppsService           LivingAppsService, createRecordUrl, extractRecordId
+  @/hooks/useDashboardData               useDashboardData — the RAW arrays (one per entity, camelCase), their setters, loading, error, fetchAll + mitarbeiterMap, schichttypenMap; it carries NO enriched arrays — build those with the `✚` call below
+  @/lib/formatters                       lookupKey, formatDate
+  @/components/blocks/IntentWizardShell  IntentWizardShell
+  @/components/blocks/EntitySelectStep   EntitySelectStep
+  @/components/blocks/StatusBadge        StatusBadge, getStatusColor
+  @/components/blocks/BudgetTracker      BudgetTracker
+  @/components/blocks/AvailabilityRangePicker  AvailabilityRangePicker, rangeIsFree, isNightBlocked
+There is NO `@/config/appIds`, no `@/config/lookupOptions` and no
+`@/lib/urlUtils` — APP_IDS and LOOKUP_OPTIONS come from `@/types/app`,
+createRecordUrl from the service. Note the lowercase `l` in the service path.
+
+- Mitarbeiter (mitarbeiter): vorname![string/text], nachname![string/text], abteilung[string/text], position[string/text], telefon[string/tel], email[string/email], beschaeftigungsart[lookup/radio: vollzeit|teilzeit|minijob|aushilfe], eintrittsdatum[date/date], notizen[string/textarea]
+  ⚙ getMitarbeiter() · getMitarbeiterEntry(id) · createMitarbeiterEntry(fields) · updateMitarbeiterEntry(id, fields) · deleteMitarbeiterEntry(id)
+- Schichttypen (schichttypen): startzeit![string/text], endzeit![string/text], bereich[string/text], schichtfarbe[lookup/select: gruen|blau|gelb|orange|rot|grau], beschreibung[string/textarea], schichtname![string/text]
+  ⚙ getSchichttypen() · getSchichttypenEntry(id) · createSchichttypenEntry(fields) · updateSchichttypenEntry(id, fields) · deleteSchichttypenEntry(id)
+- Schichtplanung (schichtplanung): datum![date/date], mitarbeiter![applookup/select], schichttyp![applookup/select], status![lookup/select: geplant|bestaetigt|abwesend|vertretung], notizen[string/textarea]
+  ⚙ getSchichtplanung() · getSchichtplanungEntry(id) · createSchichtplanungEntry(fields) · updateSchichtplanungEntry(id, fields) · deleteSchichtplanungEntry(id)
+  ✚ EnrichedSchichtplanung adds ONLY mitarbeiterName, schichttypName — via enrichSchichtplanung(schichtplanung, { mitarbeiterMap, schichttypenMap }), all maps required
+  → mitarbeiter links to app_id 6a8e97c0ca89a3ba118dc86b
+  → schichttyp links to app_id 6a8e97ccdcf2f62300768af7

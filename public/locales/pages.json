@@ -1,0 +1,37 @@
+{
+  "pages": {
+    "en": {
+      " — Schicht heute noch unbestätigt": " — Shift unconfirmed today",
+      " — Schichten heute noch unbestätigt": " — Shifts unconfirmed today",
+      "Abw.": "Abs.",
+      "Abwesend heute": "Absent Today",
+      "Alle Schichten heute bestätigt": "All Shifts Confirmed Today",
+      "Alle bestätigen": "Confirm All",
+      "Bestätigen": "Confirm",
+      "Ersten Mitarbeiter anlegen": "Add First Employee",
+      "Gep.": "Sch.",
+      "Heute bestätigt": "Confirmed Today",
+      "Heute im Einsatz: {0}": "On duty today: {0}",
+      "Heute keine Schichten geplant.": "No shifts scheduled for today.",
+      "Heute zu bestätigen": "To Confirm Today",
+      "Lege Mitarbeiter an, um mit der Planung zu beginnen.": "Add employees to start scheduling.",
+      "Lege zuerst Mitarbeiter an, dann kannst du Schichten planen.": "Add employees first, then you can schedule shifts.",
+      "Morgen im Plan": "Scheduled Tomorrow",
+      "Morgen noch nichts geplant": "Nothing Scheduled Tomorrow",
+      "Neue Schicht": "New Shift",
+      "Noch keine Mitarbeiter angelegt": "No Employees Added Yet",
+      "Schicht": "Shift",
+      "Schicht anlegen": "Create Shift",
+      "Schicht für morgen anlegen": "Create Shift for Tomorrow",
+      "Schichten diese Woche": "Shifts This Week",
+      "Unbekannt": "Unknown",
+      "Unbestätigt": "Unconfirmed",
+      "Vertr.": "Sub.",
+      "{0} — Schicht bestätigt": "{0} — Shift Confirmed",
+      "{0} — Schicht verschoben": "{0} — Shift Rescheduled",
+      "— Schichtplaner": "— Shift Planner",
+      "✓ Bestätigen": "✓ Confirm"
+    }
+  },
+  "v": 1
+}
