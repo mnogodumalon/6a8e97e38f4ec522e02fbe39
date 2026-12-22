@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { AdminOnly } from '@/lib/permissions';
 import { usePublicWizardColumn } from '@/lib/journey/publicColumn';
 import { usePolicyVersion } from '@/lib/journey/usePolicy';
 import { withRecordNames } from '@/lib/journey/recordLabels';
@@ -685,13 +686,13 @@ export function IntentWizardShell({
                 described and changed („Deine Anwendung“, deep-linked to this
                 flow's group). Never on a public route: a visitor owns nothing. */}
             {draftKey && !onPublicRoute && (
-              <a
+              <AdminOnly><a
                 href={`#/verwaltung/anwendung?line=${encodeURIComponent(`intent:${draftKey}`)}`}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 <IconAdjustmentsHorizontal size={16} aria-hidden="true" />
                 {t('wz_adjust')}
-              </a>
+              </a></AdminOnly>
             )}
             {intro && !showIntro && (
               <Button

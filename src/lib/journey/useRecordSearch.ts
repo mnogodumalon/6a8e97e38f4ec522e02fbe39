@@ -101,6 +101,8 @@ export interface RecordSearch<T extends SelectItemLike> {
     onSearch?: (query: string, signal: AbortSignal) => Promise<T[]>;
     loading: boolean;
     error: string | null;
+    /** the platform refused the read (403): a state of its own — a sentence, never "no entries yet" */
+    denied: boolean;
     entity: EntityKey;
     port: JourneyPort;
     filtered: boolean;
@@ -152,6 +154,7 @@ export function useRecordSearch<E extends EntityKey, T extends SelectItemLike>(
   const [serverSearch, setServerSearch] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [denied, setDenied] = useState(false);
   const seen = useRef(new Map<string, string>());
   const records = useRef(new Map<string, JourneyRecord>());
   // Display names of referenced records (id → name) and what has been asked
@@ -279,6 +282,7 @@ export function useRecordSearch<E extends EntityKey, T extends SelectItemLike>(
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setDenied(false);
     try {
       const activeFilter = filterBroken.current ? undefined : filter;
       const count = await port.count(entity, { filter: activeFilter });
@@ -322,7 +326,14 @@ export function useRecordSearch<E extends EntityKey, T extends SelectItemLike>(
         setLoading(false);
         return load();
       }
-      setError(e instanceof Error ? e.message : t('sel_search_failed'));
+      // a refusal is not a failure: the person may not read this list (rights stage 1). Said in the
+      // step's own words — never the platform's raw text, never "no entries yet".
+      if ((e as { status?: number } | null)?.status === 403) {
+        setItems([]);
+        setDenied(true);
+      } else {
+        setError(e instanceof Error ? e.message : t('sel_search_failed'));
+      }
     } finally {
       setLoading(false);
     }
@@ -364,7 +375,7 @@ export function useRecordSearch<E extends EntityKey, T extends SelectItemLike>(
   );
 
   return {
-    select: { items, totalCount, onSearch, loading, error, entity, port, filtered, adopt },
+    select: { items, totalCount, onSearch, loading, error, denied, entity, port, filtered, adopt },
     records: loaded,
     labelOf: id => seen.current.get(id),
     refLabel,
