@@ -1,8 +1,7 @@
 import { useMemo, useState, useCallback } from 'react';
 import { format, isToday, isTomorrow, parseISO, startOfDay } from 'date-fns';
-import { useDashboardData } from '@/hooks/useDashboardData';
+import type { DashboardData } from '@/hooks/useDashboardData';
 import { useEntityCrud } from '@/components/EntityCrud';
-import { DashboardSkeleton, DashboardError } from '@/components/DashboardStates';
 import { DashboardGrid } from '@/components/DashboardGrid';
 import { HeroBanner } from '@/components/HeroBanner';
 import { StatStrip, StatStripItem } from '@/components/StatCard';
@@ -45,12 +44,11 @@ function colorDotClass(farbe: string | undefined): string {
   }
 }
 
-export default function DashboardOverview() {
-  const data = useDashboardData();
+export default function DashboardOverview({ data }: { data: DashboardData }) {
   const {
     mitarbeiter, schichttypen, schichtplanung,
     mitarbeiterMap, schichttypenMap,
-    loading, error, fetchAll,
+    fetchAll,
     setSchichtplanung,
   } = data;
   const crud = useEntityCrud(data, {
@@ -237,11 +235,6 @@ export default function DashboardOverview() {
 
   // Hero: unconfirmed shifts today
   const heroVisible = unconfirmedToday.length > 0;
-
-  // ─── Loading / Error guards ───────────────────────────────────────────────
-  if (loading) return <DashboardSkeleton />;
-  if (error) return <DashboardError error={error} onRetry={fetchAll} />;
-  // ─── Below: plain derivations + JSX ──────────────────────────────────────
 
   const statusOpts = LOOKUP_OPTIONS['schichtplanung']?.['status'] ?? [];
 

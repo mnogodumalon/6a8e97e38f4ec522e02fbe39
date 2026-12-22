@@ -15,7 +15,7 @@ import { FLOW_ENTITIES } from '@/config/plan';
 // overview, admin pages — 1068 KB main chunk, 3,8 s on a slow phone; P-2,
 // 03.11.2026) although the public page needs none of it.
 const Layout = lazy(() => import('@/components/Layout').then(m => ({ default: m.Layout })));
-const DashboardOverview = lazy(() => import('@/pages/DashboardOverview'));
+const DashboardOverview = lazy(() => import('@/pages/DashboardReady'));
 const PublicPagesAdmin = lazy(() => import('@/pages/PublicPagesAdmin'));
 const PublicPageFields = lazy(() => import('@/pages/PublicPageFields'));
 const AppMap = lazy(() => import('@/pages/AppMap'));
