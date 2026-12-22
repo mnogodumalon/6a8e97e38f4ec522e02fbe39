@@ -793,7 +793,7 @@ import { FLOW_ENTITIES } from '@/config/plan';
 // overview, admin pages — 1068 KB main chunk, 3,8 s on a slow phone; P-2,
 // 03.11.2026) although the public page needs none of it.
 const Layout = lazy(() => import('@/components/Layout').then(m => ({ default: m.Layout })));
-const DashboardOverview = lazy(() => import('@/pages/DashboardOverview'));
+const DashboardReady = lazy(() => import('@/pages/DashboardReady'));
 const PublicPagesAdmin = lazy(() => import('@/pages/PublicPagesAdmin'));
 const PublicPageFields = lazy(() => import('@/pages/PublicPageFields'));
 const AppMap = lazy(() => import('@/pages/AppMap'));
@@ -902,7 +902,7 @@ export default function App() {
               {/* <custom:bare-routes> */}
               {/* </custom:bare-routes> */}
               <Route element={<Suspense fallback={null}><Layout /></Suspense>}>
-                <Route index element={<DashboardOverview />} />
+                <Route index element={<DashboardReady />} />
                 {/* „Abläufe verwalten“ is the workbench page „Abläufe“ now; old links land there */}
                 <Route path="verwaltung/ablaeufe" element={<Navigate to="/ablaeufe" replace />} />
                 <Route path="verwaltung/anwendung" element={<AppMap />} />

@@ -1937,7 +1937,7 @@ export const LABELS: Record<CoreLocale, LabelBundle> = {
             "vollzeit": "Full-time",
             "teilzeit": "Part-time",
             "minijob": "Mini-job",
-            "aushilfe": "Temporary Staff"
+            "aushilfe": "Temp"
           }
         }
       },
@@ -1948,7 +1948,7 @@ export const LABELS: Record<CoreLocale, LabelBundle> = {
           "startzeit": "Start Time",
           "endzeit": "End Time",
           "bereich": "Area / Department",
-          "schichtfarbe": "Color Code",
+          "schichtfarbe": "Color Label",
           "beschreibung": "Description",
           "schichtname": "Shift Name"
         },
