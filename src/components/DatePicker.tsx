@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { format, isValid, parse } from 'date-fns';
+import { format, isValid, parse, parseISO } from 'date-fns';
 import { IconCalendar, IconClock, IconX } from '@tabler/icons-react';
 import { dateFnsLocale, t } from '@/i18n';
 
@@ -29,7 +29,11 @@ const DATETIME_FMT = "yyyy-MM-dd'T'HH:mm";
 function parseValue(raw: string | null | undefined, mode: Mode): Date | null {
   if (!raw) return null;
   const parsed = parse(raw, mode === 'datetime' ? DATETIME_FMT : DATE_FMT, new Date());
-  return isValid(parsed) ? parsed : null;
+  if (isValid(parsed)) return parsed;
+  // what the platform stores is not always the input's form: a day without a time in a
+  // date-time field, or seconds („2026-11-06T18:30:00“) — the edit dialog showed it EMPTY (Bau 14)
+  const iso = parseISO(raw);
+  return isValid(iso) ? iso : null;
 }
 
 function formatValue(date: Date, mode: Mode): string {
@@ -95,12 +99,12 @@ export function DatePicker({
     // Result: the date field reads as a plain value box, identical to the text
     // inputs around it. Tapping still opens the native picker on touch devices.
     return (
-      <div className={`relative flex h-9 max-sm:h-11 w-full min-w-0 max-w-full items-center overflow-hidden rounded-md border bg-transparent dark:bg-input/30 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px] ${invalid ? 'border-destructive' : 'border-input'}`}>
+      <div className={`relative flex h-9 max-sm:h-11 w-full min-w-0 max-w-full items-center overflow-hidden rounded-md border bg-transparent scheme-dark:bg-input/30 shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px] ${invalid ? 'border-destructive' : 'border-input'}`}>
         <input
           id={id}
           type={mode === 'datetime' ? 'datetime-local' : 'date'}
           step={mode === 'datetime' ? 60 : undefined}
-          value={value ?? ''}
+          value={date ? formatValue(date, mode) : (value ?? '')}
           min={min}
           max={max}
           required={required}
@@ -151,6 +155,11 @@ export function DatePicker({
 
   const minDate = min ? parseValue(min, 'date') ?? undefined : undefined;
   const maxDate = max ? parseValue(max, 'date') ?? undefined : undefined;
+  // Month and year are dropdowns, not only prev/next arrows: a birth date or
+  // a contract start decades back is otherwise hundreds of clicks away. The
+  // year range follows min/max when given, else 1900 … ten years ahead.
+  const startMonth = minDate ?? new Date(1900, 0, 1);
+  const endMonth = maxDate ?? new Date(new Date().getFullYear() + 10, 11, 31);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -161,7 +170,7 @@ export function DatePicker({
           type="button"
           aria-invalid={invalid || undefined}
           style={{ minWidth: 0 }}
-          className={`flex h-9 max-sm:h-11 w-full min-w-0 max-w-full items-center gap-2 rounded-md border bg-transparent dark:bg-input/30 px-3 py-1 text-base md:text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]
+          className={`flex h-9 max-sm:h-11 w-full min-w-0 max-w-full items-center gap-2 rounded-md border bg-transparent scheme-dark:bg-input/30 px-3 py-1 text-base md:text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]
             ${invalid ? 'border-destructive' : 'border-input'}`}
         >
           {mode === 'datetime'
@@ -189,6 +198,10 @@ export function DatePicker({
           mode="single"
           locale={dateFnsLocale()}
           selected={date ?? undefined}
+          defaultMonth={date ?? undefined}
+          captionLayout="dropdown"
+          startMonth={startMonth}
+          endMonth={endMonth}
           onSelect={commitDate}
           disabled={
             minDate || maxDate

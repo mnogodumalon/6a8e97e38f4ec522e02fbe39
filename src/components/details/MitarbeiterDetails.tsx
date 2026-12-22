@@ -6,6 +6,8 @@ import {
 } from '@/components/widgets/RecordView';
 import { t, appLabel, fieldLabel } from '@/i18n';
 import { SatelliteSection } from '@/components/SatelliteSection';
+import { usePermissions } from '@/lib/permissions';
+import { displayNameOf, displayPart } from '@/lib/journey/rules';
 
 export interface MitarbeiterDetailsProps {
   /** Der Record — enriched oder roh; alle Felder werden hier gerendert. */
@@ -15,7 +17,7 @@ export interface MitarbeiterDetailsProps {
   /** Zeilen-Klick → overlay.push auf das Schichtplanung-Detail (nie der Edit-Dialog). */
   onOpenSchichtplanung: (record: Schichtplanung) => void;
   /** Kontextuelles „+": öffnet den Schichtplanung-Dialog mit diesem Record vorgesetzt. */
-  onAddSchichtplanung: () => void;
+  onAddSchichtplanung?: () => void;
 }
 
 export function MitarbeiterDetails({
@@ -24,6 +26,8 @@ export function MitarbeiterDetails({
   onOpenSchichtplanung,
   onAddSchichtplanung,
 }: MitarbeiterDetailsProps) {
+  // attachments are a write to this record — read-only without the platform right
+  const perms = usePermissions();
   return (
     <>
       <RecordSection title={t('details')} cols={2}>
@@ -41,13 +45,13 @@ export function MitarbeiterDetails({
       <SatelliteSection
         title={appLabel('schichtplanung')}
         items={schichtplanungList.filter(r => extractRecordId(r.fields.mitarbeiter) === record.record_id)}
-        map={r => ({ name: appLabel('schichtplanung'), meta: r.fields.datum })}
+        map={r => ({ name: displayNameOf('schichtplanung', r.fields as Record<string, unknown>) || appLabel('schichtplanung'), meta: displayPart(r.fields.datum) })}
         onOpen={onOpenSchichtplanung}
         onAdd={onAddSchichtplanung}
         getKey={r => r.record_id}
       />
 
-      <RecordAttachments appId={APP_IDS.MITARBEITER} recordId={record.record_id} />
+      <RecordAttachments appId={APP_IDS.MITARBEITER} recordId={record.record_id} readOnly={!perms.canWrite('mitarbeiter')} />
     </>
   );
 }

@@ -34,7 +34,9 @@
  * Built in (do NOT re-implement): optimistic update + Rückgängig counter-write
  * on edit, fetchAll-on-error, edit-from-overlay, and per-entity overlay bodies
  * (RecordHeader + <{Entity}Details> with every relation reachable and the
- * contextual "+" prefilled). Drag writes (onEventDrop/onCardMove) stay YOURS:
+ * contextual "+" prefilled; list-field back-references additionally get a
+ * "choose existing" picker that links an EXISTING record — built in, do not
+ * re-roll). Drag writes (onEventDrop/onCardMove) stay YOURS:
  * optimistic setter first, PATCH in background, undoToast with counter-write.
  *
  * Overlay content per entity (the host renders these — you never compose
@@ -63,6 +65,10 @@ import { SchichtplanungDetails } from '@/components/details/SchichtplanungDetail
 import { AI_PHOTO_SCAN, AI_PHOTO_LOCATION } from '@/config/ai-features';
 import { t, appLabel } from '@/i18n';
 import { undoToast } from '@/lib/polish';
+import { usePermissions } from '@/lib/permissions';
+import { toast } from 'sonner';
+import { syncDoorsAfterWrite } from '@/lib/publicDoors';
+import { displayNameOf, displayPart } from '@/lib/journey/rules';
 import { formatDate } from '@/lib/formatters';
 
 // The overlay union — one branch per entity, `record` typed the way the data
@@ -78,7 +84,8 @@ export type EntityCrudData = ReturnType<typeof useDashboardData>;
 
 export interface EntityCrudOptions {
   /** Per-type overlay footer — the record's next workflow step. */
-  footer?: (top: OverlayItem) => ReactNode | { label: ReactNode; onClick: () => void } | undefined;
+  /** The action may return a sentence — the reason the step was NOT taken; the overlay shows it under the button. */
+  footer?: (top: OverlayItem) => ReactNode | { label: ReactNode; onClick: () => void | string | Promise<void | string> } | undefined;
   placement?: 'side' | 'center';
   size?: 'sm' | 'md' | 'lg' | 'xl';
 }
@@ -90,6 +97,10 @@ export interface EntityCrudApi<TRecord, TDefaults> {
   openEdit: (record: TRecord) => void;
   /** Open the record overlay (raw record is fine — enrichment resolved inside). */
   openDetail: (record: TRecord) => void;
+  /** May the signed-in user create/change records of this list? (the
+   *  platform's rights — show a „+ Neu“ only when true; openCreate/openEdit
+   *  refuse with a notice otherwise). */
+  canWrite: boolean;
 }
 
 export interface EntityCrud {
@@ -108,6 +119,9 @@ export interface EntityCrud {
 
 export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions): EntityCrud {
   const overlay = useRecordOverlayStack<OverlayItem>();
+  // the platform's rights of the signed-in user (lib/permissions.ts) — unknown = allowed
+  const perms = usePermissions();
+  const refuse = () => { toast.error(t('perm_denied_title'), { description: t('perm_denied_desc') }); };
   const [mitarbeiterDialog, setMitarbeiterDialog] = useState<{ defaults?: MitarbeiterDialogDefaults; editing?: Mitarbeiter } | null>(null);
   const [schichttypenDialog, setSchichttypenDialog] = useState<{ defaults?: SchichttypenDialogDefaults; editing?: Schichttypen } | null>(null);
   const [schichtplanungDialog, setSchichtplanungDialog] = useState<{ defaults?: SchichtplanungDialogDefaults; editing?: Schichtplanung } | null>(null);
@@ -133,9 +147,13 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
         data.setMitarbeiter(list => list.map(r => (r.record_id === prev.record_id ? prev : r)));
         try { await LivingAppsService.updateMitarbeiterEntry(prev.record_id, prev.fields); } catch { data.fetchAll(); }
       });
+      void syncDoorsAfterWrite('mitarbeiter', editing.record_id, fields as Record<string, unknown>);
     } else {
-      await LivingAppsService.createMitarbeiterEntry(fields);
+      const made = await LivingAppsService.createMitarbeiterEntry(fields);
       undoToast(`${appLabel('mitarbeiter')} — ${t('crud_created')}`);
+      // EF-51: a new parent record gets its pair of doors right away (the record's own link)
+      const madeId = (made as { id?: string; record_id?: string } | undefined)?.id ?? (made as { record_id?: string } | undefined)?.record_id;
+      if (madeId) void syncDoorsAfterWrite('mitarbeiter', madeId, fields as Record<string, unknown>).then(r => { if (!r.ok) toast.error(r.message ? `${t('door_failed')}: ${r.message}` : t('door_failed_later')); });
       data.fetchAll();
     }
   }
@@ -160,9 +178,13 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
         data.setSchichttypen(list => list.map(r => (r.record_id === prev.record_id ? prev : r)));
         try { await LivingAppsService.updateSchichttypenEntry(prev.record_id, prev.fields); } catch { data.fetchAll(); }
       });
+      void syncDoorsAfterWrite('schichttypen', editing.record_id, fields as Record<string, unknown>);
     } else {
-      await LivingAppsService.createSchichttypenEntry(fields);
+      const made = await LivingAppsService.createSchichttypenEntry(fields);
       undoToast(`${appLabel('schichttypen')} — ${t('crud_created')}`);
+      // EF-51: a new parent record gets its pair of doors right away (the record's own link)
+      const madeId = (made as { id?: string; record_id?: string } | undefined)?.id ?? (made as { record_id?: string } | undefined)?.record_id;
+      if (madeId) void syncDoorsAfterWrite('schichttypen', madeId, fields as Record<string, unknown>).then(r => { if (!r.ok) toast.error(r.message ? `${t('door_failed')}: ${r.message}` : t('door_failed_later')); });
       data.fetchAll();
     }
   }
@@ -189,9 +211,13 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
         data.setSchichtplanung(list => list.map(r => (r.record_id === prev.record_id ? prev : r)));
         try { await LivingAppsService.updateSchichtplanungEntry(prev.record_id, prev.fields); } catch { data.fetchAll(); }
       });
+      void syncDoorsAfterWrite('schichtplanung', editing.record_id, fields as Record<string, unknown>);
     } else {
-      await LivingAppsService.createSchichtplanungEntry(fields);
+      const made = await LivingAppsService.createSchichtplanungEntry(fields);
       undoToast(`${appLabel('schichtplanung')} — ${t('crud_created')}`);
+      // EF-51: a new parent record gets its pair of doors right away (the record's own link)
+      const madeId = (made as { id?: string; record_id?: string } | undefined)?.id ?? (made as { record_id?: string } | undefined)?.record_id;
+      if (madeId) void syncDoorsAfterWrite('schichtplanung', madeId, fields as Record<string, unknown>).then(r => { if (!r.ok) toast.error(r.message ? `${t('door_failed')}: ${r.message}` : t('door_failed_later')); });
       data.fetchAll();
     }
   }
@@ -236,12 +262,12 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
           if (top.type === 'mitarbeiter') {
             return (
               <>
-                <RecordHeader title={top.record.fields.vorname ?? appLabel('mitarbeiter')} subtitle={top.record.fields.eintrittsdatum ? formatDate(top.record.fields.eintrittsdatum) : undefined} />
+                <RecordHeader title={displayNameOf('mitarbeiter', top.record.fields as Record<string, unknown>) || appLabel('mitarbeiter')} subtitle={top.record.fields.eintrittsdatum ? formatDate(top.record.fields.eintrittsdatum) : undefined} />
                 <MitarbeiterDetails
                   record={top.record}
                   schichtplanungList={data.schichtplanung}
                   onOpenSchichtplanung={(r) => detailSchichtplanung(r, true)}
-                  onAddSchichtplanung={() => setSchichtplanungDialog({ defaults: { mitarbeiter: createRecordUrl(APP_IDS.MITARBEITER, top.record.record_id) } })}
+                  onAddSchichtplanung={perms.canWrite('schichtplanung') ? () => setSchichtplanungDialog({ defaults: { mitarbeiter: createRecordUrl(APP_IDS.MITARBEITER, top.record.record_id) } }) : undefined}
                 />
               </>
             );
@@ -249,12 +275,12 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
           if (top.type === 'schichttypen') {
             return (
               <>
-                <RecordHeader title={top.record.fields.startzeit ?? appLabel('schichttypen')} subtitle={undefined} />
+                <RecordHeader title={displayNameOf('schichttypen', top.record.fields as Record<string, unknown>) || appLabel('schichttypen')} subtitle={undefined} />
                 <SchichttypenDetails
                   record={top.record}
                   schichtplanungList={data.schichtplanung}
                   onOpenSchichtplanung={(r) => detailSchichtplanung(r, true)}
-                  onAddSchichtplanung={() => setSchichtplanungDialog({ defaults: { schichttyp: createRecordUrl(APP_IDS.SCHICHTTYPEN, top.record.record_id) } })}
+                  onAddSchichtplanung={perms.canWrite('schichtplanung') ? () => setSchichtplanungDialog({ defaults: { schichttyp: createRecordUrl(APP_IDS.SCHICHTTYPEN, top.record.record_id) } }) : undefined}
                 />
               </>
             );
@@ -262,7 +288,7 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
           if (top.type === 'schichtplanung') {
             return (
               <>
-                <RecordHeader title={appLabel('schichtplanung')} subtitle={top.record.fields.datum ? formatDate(top.record.fields.datum) : undefined} />
+                <RecordHeader title={displayNameOf('schichtplanung', top.record.fields as Record<string, unknown>) || appLabel('schichtplanung')} subtitle={top.record.fields.datum ? formatDate(top.record.fields.datum) : undefined} />
                 <SchichtplanungDetails
                   record={top.record}
                   mitarbeiterList={data.mitarbeiter}
@@ -274,6 +300,12 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
             );
           }
           return null;
+        }}
+        canEdit={(top) => {
+          if (top.type === 'mitarbeiter') return perms.canWrite('mitarbeiter');
+          if (top.type === 'schichttypen') return perms.canWrite('schichttypen');
+          if (top.type === 'schichtplanung') return perms.canWrite('schichtplanung');
+          return true;
         }}
         onEdit={(top) => {
           overlay.close();
@@ -289,19 +321,22 @@ export function useEntityCrud(data: EntityCrudData, options?: EntityCrudOptions)
     overlay,
     surfaces,
     mitarbeiter: {
-      openCreate: (defaults?: MitarbeiterDialogDefaults) => setMitarbeiterDialog({ defaults }),
-      openEdit: (record: Mitarbeiter) => setMitarbeiterDialog({ editing: record, defaults: record.fields }),
+      openCreate: (defaults?: MitarbeiterDialogDefaults) => (perms.canWrite('mitarbeiter') ? setMitarbeiterDialog({ defaults }) : refuse()),
+      openEdit: (record: Mitarbeiter) => (perms.canWrite('mitarbeiter') ? setMitarbeiterDialog({ editing: record, defaults: record.fields }) : refuse()),
       openDetail: (record: Mitarbeiter) => detailMitarbeiter(record, false),
+      canWrite: perms.canWrite('mitarbeiter'),
     },
     schichttypen: {
-      openCreate: (defaults?: SchichttypenDialogDefaults) => setSchichttypenDialog({ defaults }),
-      openEdit: (record: Schichttypen) => setSchichttypenDialog({ editing: record, defaults: record.fields }),
+      openCreate: (defaults?: SchichttypenDialogDefaults) => (perms.canWrite('schichttypen') ? setSchichttypenDialog({ defaults }) : refuse()),
+      openEdit: (record: Schichttypen) => (perms.canWrite('schichttypen') ? setSchichttypenDialog({ editing: record, defaults: record.fields }) : refuse()),
       openDetail: (record: Schichttypen) => detailSchichttypen(record, false),
+      canWrite: perms.canWrite('schichttypen'),
     },
     schichtplanung: {
-      openCreate: (defaults?: SchichtplanungDialogDefaults) => setSchichtplanungDialog({ defaults }),
-      openEdit: (record: Schichtplanung) => setSchichtplanungDialog({ editing: record, defaults: record.fields }),
+      openCreate: (defaults?: SchichtplanungDialogDefaults) => (perms.canWrite('schichtplanung') ? setSchichtplanungDialog({ defaults }) : refuse()),
+      openEdit: (record: Schichtplanung) => (perms.canWrite('schichtplanung') ? setSchichtplanungDialog({ editing: record, defaults: record.fields }) : refuse()),
       openDetail: (record: Schichtplanung) => detailSchichtplanung(record, false),
+      canWrite: perms.canWrite('schichtplanung'),
     },
     enriched: { mitarbeiter: data.mitarbeiter, schichttypen: data.schichttypen, schichtplanung: enrichedSchichtplanung },
   };

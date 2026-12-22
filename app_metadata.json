@@ -8,6 +8,8 @@
       "main": false,
       "controls": {
         "vorname": {
+          "kind": "textcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b/controls/vorname",
           "identifier": "vorname",
           "label": "Vorname",
           "type": "string",
@@ -24,6 +26,8 @@
           "translations": null
         },
         "nachname": {
+          "kind": "textcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b/controls/nachname",
           "identifier": "nachname",
           "label": "Nachname",
           "type": "string",
@@ -40,6 +44,8 @@
           "translations": null
         },
         "abteilung": {
+          "kind": "textcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b/controls/abteilung",
           "identifier": "abteilung",
           "label": "Abteilung",
           "type": "string",
@@ -56,6 +62,8 @@
           "translations": null
         },
         "position": {
+          "kind": "textcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b/controls/position",
           "identifier": "position",
           "label": "Position / Rolle",
           "type": "string",
@@ -72,6 +80,8 @@
           "translations": null
         },
         "telefon": {
+          "kind": "telcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b/controls/telefon",
           "identifier": "telefon",
           "label": "Telefonnummer",
           "type": "string",
@@ -88,6 +98,8 @@
           "translations": null
         },
         "email": {
+          "kind": "emailcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b/controls/email",
           "identifier": "email",
           "label": "E-Mail-Adresse",
           "type": "string",
@@ -104,6 +116,8 @@
           "translations": null
         },
         "beschaeftigungsart": {
+          "kind": "lookupradiocontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b/controls/beschaeftigungsart",
           "identifier": "beschaeftigungsart",
           "label": "Beschäftigungsart",
           "type": "lookup",
@@ -119,25 +133,41 @@
           "in_expert_search": true,
           "translations": null,
           "lookup_data": {
+            "vollzeit": "Vollzeit",
+            "teilzeit": "Teilzeit",
+            "minijob": "Minijob",
+            "aushilfe": "Aushilfe"
+          },
+          "lookup_items": {
             "vollzeit": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Vollzeit",
               "translations": null
             },
             "teilzeit": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Teilzeit",
               "translations": null
             },
             "minijob": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Minijob",
               "translations": null
             },
             "aushilfe": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Aushilfe",
               "translations": null
             }
           }
         },
         "eintrittsdatum": {
+          "kind": "datecontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b/controls/eintrittsdatum",
           "identifier": "eintrittsdatum",
           "label": "Eintrittsdatum",
           "type": "date",
@@ -154,6 +184,8 @@
           "translations": null
         },
         "notizen": {
+          "kind": "textareacontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b/controls/notizen",
           "identifier": "notizen",
           "label": "Notizen",
           "type": "string",
@@ -177,6 +209,8 @@
       "main": false,
       "controls": {
         "startzeit": {
+          "kind": "textcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97ccdcf2f62300768af7/controls/startzeit",
           "identifier": "startzeit",
           "label": "Startzeit",
           "type": "string",
@@ -193,6 +227,8 @@
           "translations": null
         },
         "endzeit": {
+          "kind": "textcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97ccdcf2f62300768af7/controls/endzeit",
           "identifier": "endzeit",
           "label": "Endzeit",
           "type": "string",
@@ -209,6 +245,8 @@
           "translations": null
         },
         "bereich": {
+          "kind": "textcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97ccdcf2f62300768af7/controls/bereich",
           "identifier": "bereich",
           "label": "Bereich / Abteilung",
           "type": "string",
@@ -225,6 +263,8 @@
           "translations": null
         },
         "schichtfarbe": {
+          "kind": "lookupselectcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97ccdcf2f62300768af7/controls/schichtfarbe",
           "identifier": "schichtfarbe",
           "label": "Farbe zur Kennzeichnung",
           "type": "lookup",
@@ -240,33 +280,55 @@
           "in_expert_search": true,
           "translations": null,
           "lookup_data": {
+            "gruen": "Grün",
+            "blau": "Blau",
+            "gelb": "Gelb",
+            "orange": "Orange",
+            "rot": "Rot",
+            "grau": "Grau"
+          },
+          "lookup_items": {
             "gruen": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Grün",
               "translations": null
             },
             "blau": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Blau",
               "translations": null
             },
             "gelb": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Gelb",
               "translations": null
             },
             "orange": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Orange",
               "translations": null
             },
             "rot": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Rot",
               "translations": null
             },
             "grau": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Grau",
               "translations": null
             }
           }
         },
         "beschreibung": {
+          "kind": "textareacontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97ccdcf2f62300768af7/controls/beschreibung",
           "identifier": "beschreibung",
           "label": "Beschreibung",
           "type": "string",
@@ -283,6 +345,8 @@
           "translations": null
         },
         "schichtname": {
+          "kind": "textcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97ccdcf2f62300768af7/controls/schichtname",
           "identifier": "schichtname",
           "label": "Schichtname",
           "type": "string",
@@ -306,6 +370,8 @@
       "main": false,
       "controls": {
         "datum": {
+          "kind": "datecontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97cd9dbce726ebeed236/controls/datum",
           "identifier": "datum",
           "label": "Datum",
           "type": "date",
@@ -322,12 +388,14 @@
           "translations": null
         },
         "mitarbeiter": {
+          "kind": "applookupselectcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97cd9dbce726ebeed236/controls/mitarbeiter",
           "identifier": "mitarbeiter",
           "label": "Mitarbeiter",
           "type": "applookup",
           "subtype": "select",
           "fulltype": "applookup/select",
-          "description": "A reference to a LivingApp record from the target lookup app 'Mitarbeiter' with the id `6a8e97c0ca89a3ba118dc86b` (or `null`/`None`).\n\nThe field value will be a valid record URL in the form `https://ci04.ci.xist4c.de/rest/apps/6a8e97c0ca89a3ba118dc86b/records/<record-id>` (or `null`/`None`).\n\nWhen writing, either pass a record URL through exactly as this API returned it, or send the portable relative form `/apps/6a8e97c0ca89a3ba118dc86b/records/<record-id>`. Other equivalent record-URL forms are accepted as well.\n\nDisplayed as single-select field in HTML pages.",
+          "description": "A reference to a LivingApp record from the target lookup app 'Mitarbeiter' with the id `6a8e97c0ca89a3ba118dc86b` (or `null`/`None`).\n\nThe field value will be a valid record URL in the form `https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b/records/<record-id>` (or `null`/`None`).\n\nWhen writing, either pass a record URL through exactly as this API returned it, or send the portable relative form `/apps/6a8e97c0ca89a3ba118dc86b/records/<record-id>`. Other equivalent record-URL forms are accepted as well.\n\nDisplayed as single-select field in HTML pages.",
           "required": true,
           "in_list": true,
           "in_mobile_list": true,
@@ -336,15 +404,18 @@
           "in_fulltext_search": true,
           "in_expert_search": true,
           "translations": null,
-          "lookup_app": "https://ci04.ci.xist4c.de/rest/apps/6a8e97c0ca89a3ba118dc86b"
+          "lookup_app": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97c0ca89a3ba118dc86b",
+          "on_delete": null
         },
         "schichttyp": {
+          "kind": "applookupselectcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97cd9dbce726ebeed236/controls/schichttyp",
           "identifier": "schichttyp",
           "label": "Schichttyp",
           "type": "applookup",
           "subtype": "select",
           "fulltype": "applookup/select",
-          "description": "A reference to a LivingApp record from the target lookup app 'Schichttypen' with the id `6a8e97ccdcf2f62300768af7` (or `null`/`None`).\n\nThe field value will be a valid record URL in the form `https://ci04.ci.xist4c.de/rest/apps/6a8e97ccdcf2f62300768af7/records/<record-id>` (or `null`/`None`).\n\nWhen writing, either pass a record URL through exactly as this API returned it, or send the portable relative form `/apps/6a8e97ccdcf2f62300768af7/records/<record-id>`. Other equivalent record-URL forms are accepted as well.\n\nDisplayed as single-select field in HTML pages.",
+          "description": "A reference to a LivingApp record from the target lookup app 'Schichttypen' with the id `6a8e97ccdcf2f62300768af7` (or `null`/`None`).\n\nThe field value will be a valid record URL in the form `https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97ccdcf2f62300768af7/records/<record-id>` (or `null`/`None`).\n\nWhen writing, either pass a record URL through exactly as this API returned it, or send the portable relative form `/apps/6a8e97ccdcf2f62300768af7/records/<record-id>`. Other equivalent record-URL forms are accepted as well.\n\nDisplayed as single-select field in HTML pages.",
           "required": true,
           "in_list": true,
           "in_mobile_list": false,
@@ -353,9 +424,12 @@
           "in_fulltext_search": true,
           "in_expert_search": true,
           "translations": null,
-          "lookup_app": "https://ci04.ci.xist4c.de/rest/apps/6a8e97ccdcf2f62300768af7"
+          "lookup_app": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97ccdcf2f62300768af7",
+          "on_delete": null
         },
         "status": {
+          "kind": "lookupselectcontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97cd9dbce726ebeed236/controls/status",
           "identifier": "status",
           "label": "Status",
           "type": "lookup",
@@ -371,25 +445,41 @@
           "in_expert_search": true,
           "translations": null,
           "lookup_data": {
+            "geplant": "Geplant",
+            "bestaetigt": "Bestätigt",
+            "abwesend": "Abwesend",
+            "vertretung": "Vertretung"
+          },
+          "lookup_items": {
             "geplant": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Geplant",
               "translations": null
             },
             "bestaetigt": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Bestätigt",
               "translations": null
             },
             "abwesend": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Abwesend",
               "translations": null
             },
             "vertretung": {
+              "kind": "lookupitem",
+              "url": null,
               "label": "Vertretung",
               "translations": null
             }
           }
         },
         "notizen": {
+          "kind": "textareacontrol",
+          "url": "https://ci04.ci.xist4c.de/rest/v1/apps/6a8e97cd9dbce726ebeed236/controls/notizen",
           "identifier": "notizen",
           "label": "Notizen",
           "type": "string",

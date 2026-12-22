@@ -3,7 +3,6 @@
 These files are pre-generated. Do NOT Read the pre-generated source files — their contracts and contents are in THIS file and in the key-file parts listed below.
 Key file contents (types/app.ts, livingAppsService.ts, App.tsx, Layout.tsx, hooks/libs) are in .scaffold_files_p1, .scaffold_files_p2 — Read each of them with ONE Read right after this file.
 EXCEPTION: DashboardOverview.tsx is NOT included here. You MUST Read it with the Read tool before Write.
-AdminPage.tsx is pre-generated but NOT inlined — Read it only if you need to reference its structure.
 Your job: Analyze data (1-2 sentences), Read then Write DashboardOverview.tsx (once), build.
 Large custom UI blocks (a self-contained concept of ~60+ lines no widget covers) are NOT written inline: dictate the props interface in a brief, dispatch build_components (ONE call, all components), write the Overview against your own interface, and call await_components before any gate or build — see CLAUDE.md Step 1b.
 Loading/error UIs are pre-generated in src/components/DashboardStates.tsx — keep the DashboardSkeleton/DashboardError import and the two early-returns; never re-implement them.
@@ -15,8 +14,10 @@ index.css is pre-generated with the shared design system. Do NOT edit it.
 src/config/ai-features.ts is editable — set AI_PHOTO_SCAN['Entity'] = true to enable photo scan in dialogs.
 NEVER use Bash cat/echo/heredoc for file operations — always use Read/Write/Edit tools.
 
-Generated 115 scaffold files:
+Generated 210 scaffold files:
   - src/App.tsx
+  - src/main.tsx
+  - src/components/AppRouter.tsx
   - src/i18n/index.ts
   - src/i18n/common.ts
   - src/components/ErrorBoundary.tsx
@@ -24,19 +25,15 @@ Generated 115 scaffold files:
   - src/components/Layout.tsx
   - src/types/la-widgets.d.ts
   - src/components/PageShell.tsx
-  - src/components/ActionsBar.tsx
-  - src/components/ActionsSidebar.tsx
-  - src/components/ActionsDrawer.tsx
-  - src/pages/DashboardOverview.tsx
+  - src/pages/WorkbenchPage.tsx
   - src/components/DashboardStates.tsx
   - src/components/ConfirmDialog.tsx
-  - src/components/ActionInputDialog.tsx
   - src/components/StatCard.tsx
-  - src/components/TypingDots.tsx
   - src/components/DashboardGrid.tsx
   - src/components/WorkList.tsx
   - src/components/HeroBanner.tsx
   - src/components/SatelliteSection.tsx
+  - src/components/PickExistingDialog.tsx
   - scripts/check-dashboard.mjs
   - scripts/check-lookup-keys.mjs
   - scripts/check-hub.mjs
@@ -45,21 +42,24 @@ Generated 115 scaffold files:
   - scripts/check-components.mjs
   - scripts/check-public.mjs
   - scripts/check-hooks.mjs
+  - scripts/check-all.mjs
   - scripts/check-intents.mjs
+  - scripts/check-plan.mjs
   - scripts/wire-intent.mjs
   - scripts/i18n-tx.mjs
   - scripts/heal-tsc.mjs
+  - scripts/heal-gates.mjs
+  - scripts/check-staging.mjs
+  - scripts/check-vsql.mjs
   - src/components/Combobox.tsx
   - src/components/DatePicker.tsx
   - .placeholder-tasks.json
   - src/config/form-enhancements/types.ts
-  - src/config/form-enhancements/Mitarbeiter.ts
-  - src/config/form-enhancements/Schichttypen.ts
-  - src/config/form-enhancements/Schichtplanung.ts
   - scripts/parse-formulas.mjs
   - scripts/apply-placeholders.mjs
   - src/config/intents.ts
   - src/components/IntentsNav.tsx
+  - src/components/NavRows.tsx
   - src/components/blocks/IntentWizardShell.tsx
   - src/components/IntentWizardShell.tsx
   - src/components/blocks/EntitySelectStep.tsx
@@ -69,30 +69,127 @@ Generated 115 scaffold files:
   - src/components/blocks/StatusBadge.tsx
   - src/components/StatusBadge.tsx
   - src/components/blocks/AvailabilityRangePicker.tsx
+  - src/components/blocks/SummaryStep.tsx
+  - src/components/blocks/SuccessStep.tsx
+  - src/components/blocks/StepNav.tsx
+  - src/components/blocks/ChoiceGroup.tsx
+  - src/components/blocks/ChoiceChecks.tsx
+  - src/components/blocks/FieldErrorSummary.tsx
+  - src/components/blocks/Field.tsx
+  - src/components/blocks/Bound.tsx
+  - src/components/blocks/InlineCreate.tsx
+  - src/components/blocks/FileField.tsx
+  - src/components/blocks/GeoField.tsx
+  - src/components/blocks/ListEntries.tsx
+  - src/components/blocks/SuggestionPicker.tsx
+  - src/components/blocks/LoadProblem.tsx
+  - src/components/blocks/ViewTextEditor.tsx
+  - src/components/blocks/SubmissionLinkBox.tsx
+  - src/components/blocks/OptionVote.tsx
+  - src/lib/journey/policy.ts
+  - src/lib/journey/usePolicy.ts
+  - src/lib/journey/intentPolicy.ts
+  - src/lib/journey/port.ts
+  - src/lib/journey/format.ts
+  - src/lib/journey/reference.ts
+  - src/lib/journey/draft.ts
+  - src/lib/journey/occupancy.ts
+  - src/lib/journey/selectMode.ts
+  - src/lib/journey/search.ts
+  - src/lib/journey/fields.ts
+  - src/lib/journey/recordLabels.ts
+  - src/lib/journey/flowLinks.ts
+  - src/lib/journey/upload.ts
+  - src/lib/journey/useOccupancy.ts
+  - src/lib/journey/useRecordCount.ts
+  - src/lib/journey/readFailures.ts
+  - src/lib/journey/exclusive.ts
+  - src/lib/journey/useLiveList.ts
+  - src/lib/journey/visitorKey.ts
+  - src/lib/journey/ownSubmissions.ts
+  - src/lib/journey/useRecordSearch.ts
+  - src/lib/journey/useStepForm.ts
+  - src/lib/journey/useJourneySubmit.ts
+  - src/lib/journey/summary.ts
+  - src/lib/journey/suggestions.ts
+  - src/lib/journey/ranking.ts
+  - src/lib/journey/submissions.ts
+  - src/lib/journey/useOptionVote.ts
+  - src/lib/journey/useChildList.ts
+  - src/lib/journey/useEntrySections.ts
+  - src/lib/journey/usePublicEntry.ts
+  - src/lib/journey/usePublicList.ts
+  - src/lib/journey/index.ts
+  - src/lib/journey/publicPort.ts
+  - src/lib/journey/usePublicPage.ts
+  - src/lib/journey/pageFrame.ts
+  - src/lib/journey/usePageSend.ts
+  - src/lib/journey/publicColumn.ts
+  - src/lib/journey/publicSend.ts
+  - src/lib/journey/rules.ts
+  - src/lib/journey/votes.ts
+  - src/lib/journey/messages.ts
+  - src/services/journeyPort.ts
+  - src/config/journey.ts
+  - src/config/plan.ts
+  - src/config/device.ts
+  - src/components/public/DesignedDisplay.tsx
+  - src/lib/journey/displayOrder.ts
+  - src/lib/journey/refNames.ts
+  - src/config/designs.ts
+  - src/config/pages.ts
+  - src/lib/journey/pageSpec.ts
+  - src/lib/journey/useCounters.ts
+  - src/config/entries.ts
+  - src/components/public/DesignedVote.tsx
+  - src/components/public/DesignedEntry.tsx
+  - src/components/public/DesignedList.tsx
+  - src/components/public/DesignedPage.tsx
+  - src/components/public/CustomSlot.tsx
+  - src/components/public/custom/index.ts
+  - src/config/lists.ts
+  - src/pages/public/designed/index.ts
+  - _public/planned.json
+  - scripts/check-journey.mjs
+  - scripts/render-smoke.mjs
+  - scripts/probe-block.mjs
+  - src/lib/consent.ts
   - src/index.css
+  - src/lib/origin.ts
+  - src/lib/colorScheme.ts
+  - src/lib/host.ts
+  - src/lib/permissions.ts
+  - src/components/ToolButton.tsx
   - src/lib/sentry.ts
   - src/lib/stale-bundle.ts
   - src/lib/ai.ts
-  - src/lib/highlight.tsx
-  - src/lib/run-results.ts
-  - src/lib/actions-agent.ts
-  - src/context/ActionsContext.tsx
-  - src/components/ChatWidget.tsx
-  - src/components/ActionCodeDrawer.tsx
   - src/components/VersionCheck.tsx
   - src/components/AttachmentsSection.tsx
-  - src/config/ai-features.ts
   - src/lib/formatters.ts
   - src/lib/polish.ts
   - src/hooks/useDashboardData.ts
+  - src/hooks/useLiveRecords.ts
   - src/lib/publicClient.ts
   - src/pages/public/PublicFormPage.tsx
   - src/pages/public/registry.tsx
   - src/pages/public/PublicPage.tsx
   - src/components/PublicShell.tsx
-  - src/components/PublicPagesNav.tsx
   - src/lib/publicPagesAdmin.ts
   - src/pages/PublicPagesAdmin.tsx
+  - src/pages/PublicPageFields.tsx
+  - src/components/FieldPolicyEditor.tsx
+  - src/lib/intentsAdmin.ts
+  - src/pages/IntentFields.tsx
+  - src/components/IntentPolicyLoader.tsx
+  - src/lib/pageJobs.ts
+  - src/lib/publicDoors.ts
+  - src/components/PageJobDialog.tsx
+  - src/pages/IntentsAdmin.tsx
+  - src/lib/appMap.ts
+  - src/pages/AppMap.tsx
+  - src/components/PlanNotice.tsx
+  - src/hooks/usePageJobs.ts
+  - src/components/PageJobStatus.tsx
   - src/types/enriched.ts
   - src/lib/enrich.ts
   - src/components/AddressAutocomplete.tsx
@@ -111,26 +208,23 @@ Generated 115 scaffold files:
   - src/components/widgets/MapWidget.example.tsx
   - src/components/widgets/ChartWidget.tsx
   - src/components/widgets/ChartWidget.example.tsx
+  - src/components/widgets/QrCode.tsx
+  - src/components/widgets/QrCode.example.tsx
+  - src/components/widgets/PublicPageQr.tsx
+  - src/components/widgets/SubmissionEditLink.tsx
+  - src/components/widgets/RecordDoorLink.tsx
   - tsconfig.app.json
-  - src/pages/MitarbeiterPage.tsx
   - src/components/dialogs/MitarbeiterDialog.tsx
-  - src/components/dialogs/MitarbeiterViewDialog.tsx
-  - src/pages/MitarbeiterDetailPage.tsx
   - src/components/details/MitarbeiterDetails.tsx
-  - src/pages/SchichttypenPage.tsx
   - src/components/dialogs/SchichttypenDialog.tsx
-  - src/components/dialogs/SchichttypenViewDialog.tsx
-  - src/pages/SchichttypenDetailPage.tsx
   - src/components/details/SchichttypenDetails.tsx
-  - src/pages/SchichtplanungPage.tsx
   - src/components/dialogs/SchichtplanungDialog.tsx
-  - src/components/dialogs/SchichtplanungViewDialog.tsx
-  - src/pages/SchichtplanungDetailPage.tsx
   - src/components/details/SchichtplanungDetails.tsx
   - src/components/EntityCrud.tsx
   - src/types/leaflet-plugins.d.ts
-  - src/pages/AdminPage.tsx
-  - src/components/dialogs/BulkEditDialog.tsx
+  - .lane-context.md
+  - src/theme/custom-colors.css
+  - scripts/check-scheme.mjs
 
 ## The enrich() output contract
 
@@ -258,7 +352,9 @@ contracts; Read one only if the contract below is insufficient.
  * Built in (do NOT re-implement): optimistic update + Rückgängig counter-write
  * on edit, fetchAll-on-error, edit-from-overlay, and per-entity overlay bodies
  * (RecordHeader + <{Entity}Details> with every relation reachable and the
- * contextual "+" prefilled). Drag writes (onEventDrop/onCardMove) stay YOURS:
+ * contextual "+" prefilled; list-field back-references additionally get a
+ * "choose existing" picker that links an EXISTING record — built in, do not
+ * re-roll). Drag writes (onEventDrop/onCardMove) stay YOURS:
  * optimistic setter first, PATCH in background, undoToast with counter-write.
  *
  * Overlay content per entity (the host renders these — you never compose
@@ -317,7 +413,7 @@ contracts; Read one only if the contract below is insufficient.
  * WorkList — the aside ACTION list (not a link list).
  *
  * Anatomy it owns, so it cannot degrade between builds:
- *   · every row opens the record's detail (→ <RecordOverlay>) via `onItemClick`
+ *   · every row opens the record's detail (→ `crud.<entity>.openDetail(record)`) via `onItemClick`
  *   · the trailing quick-action performs the workflow's NEXT STEP (advance the
  *     status, confirm, check-out) — wired as role="button" with stopPropagation,
  *     never a nested <button>
@@ -337,7 +433,7 @@ contracts; Read one only if the contract below is insufficient.
  *                     <span className="text-muted-foreground"> · {formatDate(r.fields.faellig)}</span></>,
  *       action: { label: '✓ Weiter', onClick: () => advance(r) },   // same shared helper as board + overlay
  *     }))}
- *     onItemClick={id => overlay.replace({ id })}
+ *     onItemClick={id => { const r = faellige.find(x => x.record_id === id); if (r) crud.auftraege.openDetail(r); }}
  *     empty={{ text: 'Alles im Zeitplan — nächster Termin Di 11:00', action: { label: 'Neuer Auftrag', onClick: openCreate } }}
  *   />
  */
@@ -407,12 +503,16 @@ contracts; Read one only if the contract below is insufficient.
  * Mängel/Berichte/Fotos/…), the hub's overlay shows ONE of these per satellite
  * entity. The component bakes in the three mechanics that are easy to get wrong
  * by hand, so they're guaranteed by construction:
- *   1. it ALWAYS renders a "+" (the `onAdd` prop is required) — no read-only
- *      satellite sections;
+ *   1. it renders a "+" whenever the user may create (`onAdd` given — the
+ *      scaffold leaves it out for a list the user may not write);
  *   2. clicking a row calls `onOpen` (→ open the record's DETAIL overlay via
  *      overlay.push), NEVER the edit form — editing happens from inside that
  *      detail;
- *   3. consistent header-with-count + relation-list + dashed-add layout.
+ *   3. consistent header-with-count + relation-list + dashed-add layout;
+ *   4. optional `onPick` — a second dashed action "choose existing" for
+ *      satellites whose members already exist before they join (a consultant,
+ *      a customer). EntityCrud wires it for every list-field (multipleapplookup)
+ *      back-reference; hand-rendered sections may pass it too.
  *
  * Render one per entity in HUB_TOPOLOGY[hubKey]; the gate checks completeness.
  *
@@ -440,7 +540,9 @@ contracts; Read one only if the contract below is insufficient.
  *                            ❌ clock.toISOString()
  *                            ✓ format(clock, 'yyyy-MM-dd')           // day key
  *                            ✓ format(clock, "yyyy-MM-dd'T'HH:mm")   // datetime
- *   gruss(d)               time-of-day greeting ("Guten Morgen!" / "Guten Tag!" / "Guten Abend!")
+ *   gruss(d)               time-of-day greeting, personalized by itself when the
+ *                          logged-in profile has a first name ("Guten Abend, Anna!",
+ *                          fallback "Guten Abend!") — never append the name yourself
  *   namen(xs, max?)        "Anna & Ben +2" — the first names, cleanly shortened
  *   ENTRANCE               staggered-entrance className (motion-safe, ~700ms)
  *   entranceDelay(ms)      per-block delay style — stagger blocks 0/120/240/360ms

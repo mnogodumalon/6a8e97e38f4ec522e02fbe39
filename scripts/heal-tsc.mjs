@@ -27,6 +27,28 @@
 //      it matches once `_` and case are ignored — only when exactly one
 //      member matches, and only for a literal the union does not already
 //      contain.
+//   E. TS2503 `icon: JSX.Element` — under `react-jsx` there is no global
+//      JSX namespace (live: one intent page cost a whole repair-agent
+//      round). Fix: rewrite the type to `React.ReactElement` and ensure a
+//      default React import — the exact rewrite the repair agent performed.
+//      Only `JSX.Element`; any other `JSX.*` stays for the agent.
+//   F. TS5076 `dKey || COLUMNS[…]?.key ?? ''` — `??` may not be mixed
+//      unparenthesized with `||`/`&&`. Fix: parenthesize the mixed child of
+//      the flagged expression AS TSC PARSED IT — zero semantic change, the
+//      grammar error disappears.
+//   G. TS2783 `{ schichttypId, bereich, ...plan }` — a property written
+//      BEFORE a spread that provably carries the same key; the spread wins,
+//      the explicit member is dead code (live: a fan-out intent page passed
+//      its own gate and turned the i18n rebuild red). Fix: drop the flagged
+//      member — zero semantic change. Only when its value cannot have side
+//      effects (identifier, member chain, literal, shorthand); a call or
+//      `await` there stays for the agent.
+//   H. TS2305/TS2724 `import { lookupOption } from '@/lib/formatters'` — a
+//      scaffold export imported from the wrong module (live: the WRITE
+//      helper appended to the formatters import, two lines under the comment
+//      forbidding it — one repair edit). Fix: drop the name from that import
+//      and import it from its real home (EXPORT_HOME, generated). Only names
+//      the map knows; anything else stays for the agent.
 //
 // A/B only apply when the property PROVABLY exists at the target (parsed
 // from the generated src/types/app.ts + src/types/enriched.ts) — no
@@ -116,6 +138,51 @@ function runTsc() {
 const ERROR_RE = /^(.+?)\((\d+),(\d+)\): error TS2339: Property '(.+?)' does not exist on type '(.+?)'\.$/;
 const NULL_RE = /^(.+?)\((\d+),(\d+)\): error TS2322: Type '(.+?)' is not assignable to type '(.+?)'\.$/;
 const CMP_RE = /^(.+?)\((\d+),(\d+)\): error TS2367: This comparison appears to be unintentional because the types '(.+?)' and '(.+?)' have no overlap\.$/;
+const JSX_RE = /^(.+?)\((\d+),(\d+)\): error TS2503: Cannot find namespace 'JSX'\.$/;
+const MIX_RE = /^(.+?)\((\d+),(\d+)\): error TS5076: '(?:\|\||&&|\?\?)' and '(?:\|\||&&|\?\?)' operations cannot be mixed without parentheses\.$/;
+const DUP_RE = /^(.+?)\((\d+),(\d+)\): error TS2783: '(.+?)' is specified more than once, so this usage will be overwritten\.$/;
+const HOME_RE = /^(.+?)\((\d+),(\d+)\): error TS(?:2305|2724): Module '"(.+?)"' has no exported member (?:named )?'(.+?)'\./;
+// TS2459: the wrong module IMPORTS the name itself ("declares 'APP_IDS' locally,
+// but it is not exported") — same class H, same groups (file, line, col, module, name).
+const HOME_LOCAL_RE = /^(.+?)\((\d+),(\d+)\): error TS2459: Module '"(.+?)"' declares '(.+?)' locally, but it is not exported\./;
+
+/** name → the '@/…' module that really exports it (generated from the scaffold). */
+const EXPORT_HOME = {
+  "QrCode": "@/components/widgets/QrCode",
+  "qrSvgString": "@/components/widgets/QrCode",
+  "encodeQr": "@/components/widgets/QrCode",
+  "PublicPageQr": "@/components/widgets/PublicPageQr",
+  "usePublicPageLink": "@/components/widgets/PublicPageQr",
+  "SubmissionEditLink": "@/components/widgets/SubmissionEditLink",
+  "RecordDoorLink": "@/components/widgets/RecordDoorLink",
+  "lookupOption": "@/types/app",
+  "APP_IDS": "@/types/app",
+  "LOOKUP_OPTIONS": "@/types/app",
+  "formatDate": "@/lib/formatters",
+  "formatDateTime": "@/lib/formatters",
+  "formatCurrency": "@/lib/formatters",
+  "displayLookup": "@/lib/formatters",
+  "displayMultiLookup": "@/lib/formatters",
+  "lookupKey": "@/lib/formatters",
+  "lookupKeys": "@/lib/formatters",
+  "t": "@/i18n",
+  "tx": "@/i18n",
+  "tp": "@/i18n",
+  "appLabel": "@/i18n",
+  "fieldLabel": "@/i18n",
+  "lookupLabel": "@/i18n",
+  "localeTag": "@/i18n",
+  "dateFnsLocale": "@/i18n",
+  "useDashboardData": "@/hooks/useDashboardData",
+  "useLiveRecords": "@/hooks/useLiveRecords",
+  "useLiveRecord": "@/hooks/useLiveRecords",
+  "LivingAppsService": "@/services/livingAppsService",
+  "createRecordUrl": "@/services/livingAppsService",
+  "extractRecordId": "@/services/livingAppsService",
+  "cleanFieldsForApi": "@/services/livingAppsService",
+  "useEntityCrud": "@/components/EntityCrud",
+  "cn": "@/lib/utils"
+};
 
 /** Discriminant spellings compare equal once `_` and case are dropped. */
 function normKey(s) {
@@ -126,10 +193,37 @@ function parseErrors(output) {
   const errors = [];
   const nullErrors = [];
   const cmpErrors = [];
+  const jsxErrors = [];
+  const mixErrors = [];
+  const dupErrors = [];
+  const homeErrors = [];
   let total = 0;
   for (const line of output.split('\n')) {
     const trimmed = line.trim();
     if (/error TS\d+/.test(trimmed)) total += 1;
+    const j = trimmed.match(JSX_RE);
+    if (j) {
+      jsxErrors.push({ file: j[1], line: Number(j[2]), col: Number(j[3]) });
+      continue;
+    }
+    const h = trimmed.match(HOME_RE) || trimmed.match(HOME_LOCAL_RE);
+    if (h) {
+      const [, file, lineNo, col, module, name] = h;
+      if (EXPORT_HOME[name] && EXPORT_HOME[name] !== module) {
+        homeErrors.push({ file, line: Number(lineNo), col: Number(col), module, name });
+      }
+      continue;
+    }
+    const d = trimmed.match(DUP_RE);
+    if (d) {
+      dupErrors.push({ file: d[1], line: Number(d[2]), col: Number(d[3]), prop: d[4] });
+      continue;
+    }
+    const x = trimmed.match(MIX_RE);
+    if (x) {
+      mixErrors.push({ file: x[1], line: Number(x[2]), col: Number(x[3]) });
+      continue;
+    }
     const m = trimmed.match(ERROR_RE);
     if (m) {
       const [, file, lineNo, col, prop, typeName] = m;
@@ -163,7 +257,7 @@ function parseErrors(output) {
       }
     }
   }
-  return { errors, nullErrors, cmpErrors, total };
+  return { errors, nullErrors, cmpErrors, jsxErrors, mixErrors, dupErrors, homeErrors, total };
 }
 
 // ── Fixes ───────────────────────────────────────────────────────────
@@ -223,6 +317,121 @@ function findDiscriminantLiteral(sf, line, valid) {
   };
   walk(sf);
   return hit;
+}
+
+// Class E: the `JSX.Element` type reference on `line`. Any other `JSX.*`
+// (IntrinsicElements, …) is NOT ours — it stays in the output for the agent.
+function findJsxElementType(sf, line) {
+  let found = null;
+  const visit = (n) => {
+    if (found) return;
+    if (
+      ts.isTypeReferenceNode(n) && ts.isQualifiedName(n.typeName) &&
+      ts.isIdentifier(n.typeName.left) && n.typeName.left.text === 'JSX' &&
+      n.typeName.right.text === 'Element' &&
+      sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1 === line
+    ) {
+      found = n;
+      return;
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return found;
+}
+
+// `React.ReactElement` needs the default import. Upgrade the existing value
+// import from 'react' in place; otherwise add a standalone default import.
+function ensureReactDefaultImport(src) {
+  if (/(^|\n)import\s+React[\s,]/.test(src)) return src;
+  const named = src.match(/(^|\n)import\s*\{([^}]*)\}(\s*from\s*'react';)/);
+  if (named) {
+    return src.replace(named[0], `${named[1]}import React, {${named[2]}}${named[3]}`);
+  }
+  const sf = ts.createSourceFile('x.tsx', src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let importEnd = 0;
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt)) importEnd = stmt.getEnd();
+  }
+  return src.slice(0, importEnd) + `\nimport React from 'react';` + src.slice(importEnd);
+}
+
+// Class F: the OUTERMOST binary expression on `line` that mixes `??` with
+// `||`/`&&` at one level. The fix parenthesizes the mixed CHILD exactly as
+// tsc parsed it — no semantic change, the grammar complaint disappears.
+const MIXABLE = new Set([
+  ts.SyntaxKind.QuestionQuestionToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.AmpersandAmpersandToken,
+]);
+function findMixedChild(sf, line) {
+  let found = null;
+  const visit = (n) => {
+    if (found) return;
+    if (ts.isBinaryExpression(n) && MIXABLE.has(n.operatorToken.kind)) {
+      const { line: nodeLine } = sf.getLineAndCharacterOfPosition(n.getStart(sf));
+      if (nodeLine + 1 === line) {
+        const mixes = (c) =>
+          ts.isBinaryExpression(c) && MIXABLE.has(c.operatorToken.kind) &&
+          c.operatorToken.kind !== n.operatorToken.kind &&
+          (c.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken ||
+            n.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken);
+        if (mixes(n.left)) { found = n.left; return; }
+        if (mixes(n.right)) { found = n.right; return; }
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return found;
+}
+
+// Class G: the object-literal member named `prop` on `line` that a LATER
+// spread in the same literal overwrites (that is what TS2783 asserts — the
+// spread's type carries the key as required). Returns null unless the member
+// is side-effect free, so dropping it changes nothing but the diagnostic.
+function isPureValue(n) {
+  if (!n) return false;
+  if (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isNonNullExpression(n)) {
+    return isPureValue(n.expression);
+  }
+  if (ts.isIdentifier(n) || n.kind === ts.SyntaxKind.ThisKeyword) return true;
+  if (
+    ts.isStringLiteral(n) || ts.isNumericLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) ||
+    n.kind === ts.SyntaxKind.TrueKeyword || n.kind === ts.SyntaxKind.FalseKeyword ||
+    n.kind === ts.SyntaxKind.NullKeyword
+  ) return true;
+  if (ts.isPropertyAccessExpression(n)) return isPureValue(n.expression);
+  if (ts.isElementAccessExpression(n)) {
+    return isPureValue(n.expression) && isPureValue(n.argumentExpression);
+  }
+  return false;
+}
+function findOverwrittenProperty(sf, line, prop) {
+  let found = null;
+  const visit = (n) => {
+    if (found) return;
+    if (
+      (ts.isPropertyAssignment(n) || ts.isShorthandPropertyAssignment(n)) &&
+      n.name.getText(sf) === prop &&
+      ts.isObjectLiteralExpression(n.parent) &&
+      sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1 === line
+    ) {
+      const props = n.parent.properties;
+      const idx = props.indexOf(n);
+      const spreadAfter = props.slice(idx + 1).some((p) => ts.isSpreadAssignment(p));
+      const pure = ts.isShorthandPropertyAssignment(n) || isPureValue(n.initializer);
+      if (spreadAfter && pure && idx < props.length - 1) {
+        // Remove up to the next member's start — takes the comma and the
+        // whitespace with it, whatever the formatting.
+        found = { start: n.getStart(sf), end: props[idx + 1].getStart(sf) };
+      }
+      return;
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return found;
 }
 
 function findAccess(sf, line, prop) {
@@ -307,7 +516,56 @@ function dropUnusedImport(src, name, filePath) {
   return src;
 }
 
-function healFile(filePath, errors, nullErrors, cmpErrors, shapes) {
+/** Class H helpers — string level, AST-located, like ensureEnrichedImport. */
+function dropNamedImportFrom(src, name, module, filePath) {
+  const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true,
+    filePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  for (const stmt of sf.statements) {
+    if (!ts.isImportDeclaration(stmt) || !stmt.importClause?.namedBindings) continue;
+    if (!ts.isStringLiteral(stmt.moduleSpecifier) || stmt.moduleSpecifier.text !== module) continue;
+    const nb = stmt.importClause.namedBindings;
+    if (!ts.isNamedImports(nb)) continue;
+    const el = nb.elements.find((e) => e.name.text === name);
+    if (!el) continue;
+    if (nb.elements.length === 1 && !stmt.importClause.name) {
+      let end = stmt.getEnd();
+      while (end < src.length && (src[end] === '\n' || src[end] === '\r')) end += 1;
+      return { src: src.slice(0, stmt.getStart(sf)) + src.slice(end), done: true };
+    }
+    const idx = nb.elements.indexOf(el);
+    let start = el.getStart(sf);
+    let end = el.getEnd();
+    if (idx < nb.elements.length - 1) end = nb.elements[idx + 1].getStart(sf);
+    else start = nb.elements[idx - 1].getEnd();
+    return { src: src.slice(0, start) + src.slice(end), done: true };
+  }
+  return { src, done: false };
+}
+
+function ensureNamedImport(src, name, module, filePath) {
+  const sf = ts.createSourceFile(filePath, src, ts.ScriptTarget.Latest, true,
+    filePath.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+  let lastImportEnd = 0;
+  for (const stmt of sf.statements) {
+    if (!ts.isImportDeclaration(stmt)) continue;
+    lastImportEnd = stmt.getEnd();
+    if (!ts.isStringLiteral(stmt.moduleSpecifier) || stmt.moduleSpecifier.text !== module) continue;
+    if (stmt.importClause?.isTypeOnly) continue;
+    const nb = stmt.importClause?.namedBindings;
+    if (!nb || !ts.isNamedImports(nb)) continue;
+    if (nb.elements.some((e) => e.name.text === name)) return src;
+    const last = nb.elements[nb.elements.length - 1];
+    if (!last) return src.slice(0, nb.getStart(sf) + 1) + ` ${name} ` + src.slice(nb.getStart(sf) + 1);
+    return src.slice(0, last.getEnd()) + `, ${name}` + src.slice(last.getEnd());
+  }
+  const line = `import { ${name} } from '${module}';\n`;
+  if (lastImportEnd === 0) return line + src;
+  let at = lastImportEnd;
+  while (at < src.length && src[at] !== '\n') at += 1;
+  return src.slice(0, at + 1) + line + src.slice(at + 1);
+}
+
+function healFile(filePath, errors, nullErrors, cmpErrors, jsxErrors, mixErrors, dupErrors, homeErrors, shapes) {
   const before = readFileSync(filePath, 'utf8');
   const sf = ts.createSourceFile(
     filePath, before, ts.ScriptTarget.Latest, true,
@@ -318,6 +576,34 @@ function healFile(filePath, errors, nullErrors, cmpErrors, shapes) {
   const fixed = [];
   const needImports = new Set();
   const retypedRaw = new Set();
+  let needReact = false;
+
+  // Class E: `JSX.Element` → `React.ReactElement` (+ default React import).
+  for (const err of jsxErrors) {
+    const node = findJsxElementType(sf, err.line);
+    if (!node) continue;
+    edits.push({ start: node.getStart(sf), end: node.getEnd(), text: 'React.ReactElement' });
+    needReact = true;
+    fixed.push({ file: filePath, line: err.line, kind: 'jsx-to-react-element' });
+  }
+
+  // Class G: drop the member a later spread overwrites anyway.
+  for (const err of dupErrors) {
+    const span = findOverwrittenProperty(sf, err.line, err.prop);
+    if (!span) continue;
+    edits.push({ start: span.start, end: span.end, text: '' });
+    fixed.push({ file: filePath, line: err.line, kind: 'drop-overwritten-property', prop: err.prop });
+  }
+
+  // Class F: parenthesize the mixed `??`/`||`/`&&` child as parsed.
+  for (const err of mixErrors) {
+    const child = findMixedChild(sf, err.line);
+    if (!child) continue;
+    const start = child.getStart(sf);
+    const end = child.getEnd();
+    edits.push({ start, end, text: `(${before.slice(start, end)})` });
+    fixed.push({ file: filePath, line: err.line, kind: 'parenthesize-mixed-ops' });
+  }
 
   // Class D: a discriminant literal in the other spelling (see header).
   for (const err of cmpErrors) {
@@ -329,7 +615,7 @@ function healFile(filePath, errors, nullErrors, cmpErrors, shapes) {
       end: found.node.getEnd(),
       text: `${quote}${found.target}${quote}`,
     });
-    fixed.push(`${filePath}:${err.line} discriminant '${found.node.text}' → '${found.target}'`);
+    fixed.push({ file: filePath, line: err.line, kind: 'discriminant', from: found.node.text, to: found.target });
   }
 
   // Class C: `?? null` where the payload type wants undefined.
@@ -384,7 +670,15 @@ function healFile(filePath, errors, nullErrors, cmpErrors, shapes) {
     // Anything else: not our class — stays in the tsc output for the agent.
   }
 
-  if (!edits.length) return fixed;
+  // Class H: the name belongs to another module — move it there.
+  const moves = [];
+  for (const err of homeErrors) {
+    const home = EXPORT_HOME[err.name];
+    if (!home || home === err.module) continue;
+    moves.push(err);
+  }
+
+  if (!edits.length && !moves.length) return fixed;
 
   // Overlapping/duplicate edits (two errors retyping the same member) — dedupe.
   const seen = new Set();
@@ -399,6 +693,13 @@ function healFile(filePath, errors, nullErrors, cmpErrors, shapes) {
   for (const e of unique) out = out.slice(0, e.start) + e.text + out.slice(e.end);
   for (const name of needImports) out = ensureEnrichedImport(out, name);
   for (const name of retypedRaw) out = dropUnusedImport(out, name, filePath);
+  for (const err of moves) {
+    const dropped = dropNamedImportFrom(out, err.name, err.module, filePath);
+    if (!dropped.done) continue;
+    out = ensureNamedImport(dropped.src, err.name, EXPORT_HOME[err.name], filePath);
+    fixed.push({ file: filePath, line: err.line, kind: 'import-from-home', name: err.name, from: err.module, to: EXPORT_HOME[err.name] });
+  }
+  if (needReact) out = ensureReactDefaultImport(out);
   verifyParses(out, filePath);
   writeFileSync(filePath, out);
   return fixed;
@@ -429,7 +730,8 @@ const shapes = {
 };
 
 const files = new Set(
-  [...parsed.errors, ...parsed.nullErrors, ...parsed.cmpErrors].map((e) => e.file),
+  [...parsed.errors, ...parsed.nullErrors, ...parsed.cmpErrors,
+   ...parsed.jsxErrors, ...parsed.mixErrors, ...parsed.dupErrors, ...parsed.homeErrors].map((e) => e.file),
 );
 const fixed = [];
 for (const file of files) {
@@ -440,6 +742,10 @@ for (const file of files) {
       parsed.errors.filter((e) => e.file === file),
       parsed.nullErrors.filter((e) => e.file === file),
       parsed.cmpErrors.filter((e) => e.file === file),
+      parsed.jsxErrors.filter((e) => e.file === file),
+      parsed.mixErrors.filter((e) => e.file === file),
+      parsed.dupErrors.filter((e) => e.file === file),
+      parsed.homeErrors.filter((e) => e.file === file),
       shapes,
     ));
   } catch (e) {

@@ -15,7 +15,7 @@
  *  ✓ useState<SchichtplanungDialogDefaults | undefined>(undefined)
  */
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import type { Schichtplanung, Mitarbeiter, Schichttypen, LookupValue } from '@/types/app';
+import type { Schichtplanung, Mitarbeiter, Schichttypen, LookupValue, CreateSchichtplanung } from '@/types/app';
 import { APP_IDS, LOOKUP_OPTIONS } from '@/types/app';
 import { extractRecordId, createRecordUrl, cleanFieldsForApi, getUserProfile, LivingAppsService } from '@/services/livingAppsService';
 import {
@@ -26,9 +26,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ComputedContext } from '@/config/form-enhancements/types';
-import { applyFieldOrder, flattenFieldOrder, applyDefaults, evalComputed, numberInputProps, clampNumberValue, classifyComputed, extractApplookupRefs, mergeApplookupRefs, resolveApplookupRef } from '@/config/form-enhancements/types';
+import { applyFieldOrder, flattenFieldOrder, applyDefaults, evalComputed, numberInputProps, clampNumberValue, classifyComputed, extractApplookupRefs, mergeApplookupRefs, resolveApplookupRef, dialogLabel, dropHidden } from '@/config/form-enhancements/types';
 import { formEnhancements, computedDeps, computedApplookupRefs } from '@/config/form-enhancements/Schichtplanung';
 import { AttachmentsSection } from '@/components/AttachmentsSection';
+import { requiredMessage } from '@/lib/journey/messages';
+import { displayNameOf } from '@/lib/journey/rules';
 import { t, appLabel, fieldLabel, lookupLabel, localeTag, CURRENCY } from '@/i18n';
 import { Textarea } from '@/components/ui/textarea';
 import { Combobox } from '@/components/Combobox';
@@ -138,6 +140,9 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
     setCreateSchichttypenInitial(q);
     setCreateSchichttypenOpen(true);
   }
+  // Fields the plan assigns to a tool (empty without a plan).
+  const SYSTEM_ASSIGNED: string[] = [];
+  const PLAN_CREATE_PRESETS: Partial<CreateSchichtplanung> = {};
   const [showErrors, setShowErrors] = useState(false);
   const REQUIRED_FIELDS = ['datum', 'mitarbeiter', 'schichttyp', 'status'] as const;
   const missingRequired = REQUIRED_FIELDS.filter(k => {
@@ -195,7 +200,7 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
 
   useEffect(() => {
     if (open) {
-      setFields(applyDefaults(normalizedDefaults ?? {}, formEnhancements.defaults) as Partial<Schichtplanung['fields']>);
+      setFields(applyDefaults({ ...(recordId ? {} : normalizeDefaults(PLAN_CREATE_PRESETS)), ...(normalizedDefaults ?? {}) }, formEnhancements.defaults) as Partial<Schichtplanung['fields']>);
       setPreview(null);
       setScanSuccess(false);
       setAiText('');
@@ -296,7 +301,7 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
         }
       }
       const photoContext = contextParts.length ? contextParts.join('\n') : undefined;
-      const schema = `{\n  "datum": string | null, // YYYY-MM-DD\n  "mitarbeiter": string | null, // Display name from Mitarbeiter (see <available-records>)\n  "schichttyp": string | null, // Display name from Schichttypen (see <available-records>)\n  "status": LookupValue | null, // Status (select one key: "geplant" | "bestaetigt" | "abwesend" | "vertretung") mapping: geplant={'label': 'Geplant', 'translations': None}, bestaetigt={'label': 'Bestätigt', 'translations': None}, abwesend={'label': 'Abwesend', 'translations': None}, vertretung={'label': 'Vertretung', 'translations': None}\n  "notizen": string | null, // Notizen\n}`;
+      const schema = `{\n  "datum": string | null, // YYYY-MM-DD\n  "mitarbeiter": string | null, // Display name from Mitarbeiter (see <available-records>)\n  "schichttyp": string | null, // Display name from Schichttypen (see <available-records>)\n  "status": LookupValue | null, // Status (select one key: "geplant" | "bestaetigt" | "abwesend" | "vertretung") mapping: geplant=Geplant, bestaetigt=Bestätigt, abwesend=Abwesend, vertretung=Vertretung\n  "notizen": string | null, // Notizen\n}`;
       const raw = await extractFromInput<Record<string, unknown>>(schema, {
         dataUri: uri,
         userText: aiText.trim() || undefined,
@@ -365,36 +370,40 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
     }
   }, []);
 
-  const DIALOG_INTENT = defaultValues
-    ? t('edit_entity', { entity: appLabel('schichtplanung') })
-    : t('new_entity', { entity: appLabel('schichtplanung') });
+  // EDIT is a record, not a prefill: openCreate(defaults) used to read „bearbeiten“
+  // (acceptance 4, L-42) because the title keyed on defaultValues
+  const DIALOG_INTENT = recordId
+    ? (formEnhancements.title?.edit ?? t('edit_entity', { entity: appLabel('schichtplanung') }))
+    : (formEnhancements.title?.create ?? t('new_entity', { entity: appLabel('schichtplanung') }));
+  // the dialog's word for a field — the config may rename it (S-3)
+  const labelFor = (k: string) => dialogLabel(formEnhancements, k, fieldLabel('schichtplanung', k));
 
   const fieldBlocks: Record<string, React.ReactNode> = {
     'datum': (
       <div key="datum" className="space-y-1.5">
-        <Label htmlFor="datum">{fieldLabel('schichtplanung', 'datum')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="datum">{labelFor('datum')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <DatePicker
           id="datum"
-          placeholder="Welcher Tag?"
+          placeholder=""
           mode="date"
           value={fields.datum ?? null}
           onChange={v => setFields(f => ({ ...f, datum: v ?? undefined }))}
           required
         />
         {showErrors && !fields.datum && (
-          <p className="text-xs text-destructive mt-1">{t('required_hint')}</p>
+          <p className="text-xs text-destructive mt-1" role="alert">{requiredMessage('schichtplanung', 'datum')}</p>
         )}
       </div>
     ),
     'mitarbeiter': (
       <div key="mitarbeiter" className="space-y-1.5">
-        <Label htmlFor="mitarbeiter">{fieldLabel('schichtplanung', 'mitarbeiter')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="mitarbeiter">{labelFor('mitarbeiter')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Combobox
           id="mitarbeiter"
-          placeholder="Mitarbeiter wählen"
+          placeholder=""
           items={mitarbeiterListAll.map(r => ({
             id: r.record_id,
-            label: String(r.fields.vorname ?? r.record_id),
+            label: displayNameOf('mitarbeiter', r.fields as Record<string, unknown>) || r.record_id,
           }))}
           value={extractRecordId(fields.mitarbeiter)}
           onChange={id => setFields(f => ({ ...f, mitarbeiter: id ? createRecordUrl(APP_IDS.MITARBEITER, id) : undefined }))}
@@ -402,19 +411,19 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
           createLabel={t('create_in', { entity: appLabel('mitarbeiter') })}
         />
         {showErrors && !fields.mitarbeiter && (
-          <p className="text-xs text-destructive mt-1">{t('required_hint')}</p>
+          <p className="text-xs text-destructive mt-1" role="alert">{requiredMessage('schichtplanung', 'mitarbeiter')}</p>
         )}
       </div>
     ),
     'schichttyp': (
       <div key="schichttyp" className="space-y-1.5">
-        <Label htmlFor="schichttyp">{fieldLabel('schichtplanung', 'schichttyp')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="schichttyp">{labelFor('schichttyp')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Combobox
           id="schichttyp"
-          placeholder="Schichttyp auswählen"
+          placeholder=""
           items={schichttypenListAll.map(r => ({
             id: r.record_id,
-            label: String(r.fields.startzeit ?? r.record_id),
+            label: displayNameOf('schichttypen', r.fields as Record<string, unknown>) || r.record_id,
           }))}
           value={extractRecordId(fields.schichttyp)}
           onChange={id => setFields(f => ({ ...f, schichttyp: id ? createRecordUrl(APP_IDS.SCHICHTTYPEN, id) : undefined }))}
@@ -422,13 +431,13 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
           createLabel={t('create_in', { entity: appLabel('schichttypen') })}
         />
         {showErrors && !fields.schichttyp && (
-          <p className="text-xs text-destructive mt-1">{t('required_hint')}</p>
+          <p className="text-xs text-destructive mt-1" role="alert">{requiredMessage('schichtplanung', 'schichttyp')}</p>
         )}
       </div>
     ),
     'status': (
       <div key="status" className="space-y-1.5">
-        <Label htmlFor="status">{fieldLabel('schichtplanung', 'status')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="status">{labelFor('status')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <div role="radiogroup" className="flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -441,7 +450,7 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
                 : 'bg-background text-foreground border-input hover:bg-accent'
             }`}
           >
-            {lookupLabel('schichtplanung', 'status', 'geplant') ?? '{\'label\': \'Geplant\', \'translations\': None}'}
+            {lookupLabel('schichtplanung', 'status', 'geplant') ?? 'Geplant'}
           </button>
           <button
             type="button"
@@ -454,7 +463,7 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
                 : 'bg-background text-foreground border-input hover:bg-accent'
             }`}
           >
-            {lookupLabel('schichtplanung', 'status', 'bestaetigt') ?? '{\'label\': \'Bestätigt\', \'translations\': None}'}
+            {lookupLabel('schichtplanung', 'status', 'bestaetigt') ?? 'Bestätigt'}
           </button>
           <button
             type="button"
@@ -467,7 +476,7 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
                 : 'bg-background text-foreground border-input hover:bg-accent'
             }`}
           >
-            {lookupLabel('schichtplanung', 'status', 'abwesend') ?? '{\'label\': \'Abwesend\', \'translations\': None}'}
+            {lookupLabel('schichtplanung', 'status', 'abwesend') ?? 'Abwesend'}
           </button>
           <button
             type="button"
@@ -480,20 +489,20 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
                 : 'bg-background text-foreground border-input hover:bg-accent'
             }`}
           >
-            {lookupLabel('schichtplanung', 'status', 'vertretung') ?? '{\'label\': \'Vertretung\', \'translations\': None}'}
+            {lookupLabel('schichtplanung', 'status', 'vertretung') ?? 'Vertretung'}
           </button>
         </div>
         {showErrors && !fields.status && (
-          <p className="text-xs text-destructive mt-1">{t('required_hint')}</p>
+          <p className="text-xs text-destructive mt-1" role="alert">{requiredMessage('schichtplanung', 'status')}</p>
         )}
       </div>
     ),
     'notizen': (
       <div key="notizen" className="space-y-1.5">
-        <Label htmlFor="notizen">{fieldLabel('schichtplanung', 'notizen')}</Label>
+        <Label htmlFor="notizen">{labelFor('notizen')}</Label>
         <Textarea
           id="notizen"
-          placeholder="Spezielle Anmerkungen zur Schicht..."
+          placeholder=""
           value={fields.notizen ?? ''}
           onChange={e => setFields(f => ({ ...f, notizen: e.target.value }))}
           rows={3}
@@ -501,7 +510,15 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
       </div>
     ),
   };
-  const orderedFields = applyFieldOrder(Object.keys(fieldBlocks), formEnhancements.fieldOrder);
+  // Fields this dialog never shows: the config's `hidden` and the fields the
+  // OVERVIEW changes with its own button (plan.dashboard.writes, how: button —
+  // a control, not a form value; S-3). A required field stays visible.
+  const DASHBOARD_BUTTON_FIELDS: string[] = [];
+  const ALWAYS_SHOWN: string[] = ['datum', 'mitarbeiter', 'schichttyp', 'status'];
+  // the values the plan's create flow sets itself (fixed:…): preset on create and
+  // not asked — the dialog is the record's door, the flow's rule still holds (S-12)
+  const HIDDEN = new Set<string>([...(formEnhancements.hidden ?? []), ...DASHBOARD_BUTTON_FIELDS, ...(recordId ? [] : Object.keys(PLAN_CREATE_PRESETS))].filter(k => !ALWAYS_SHOWN.includes(k)));
+  const orderedFields = dropHidden(applyFieldOrder(Object.keys(fieldBlocks), formEnhancements.fieldOrder), HIDDEN);
   const orderedFieldsKey = orderedFields.map((it) => typeof it === 'string' ? it : it.row.join('+')).join(',');
 
   // Render-Modell für Computed-Felder:
@@ -642,7 +659,7 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
                 ${scanning
                   ? 'border-primary/40 bg-primary/5'
                   : scanSuccess
-                    ? 'border-green-500/40 bg-green-50/50 dark:bg-green-950/20'
+                    ? 'border-success/40 bg-success/5'
                     : dragOver
                       ? 'border-primary bg-primary/10 scale-[1.01]'
                       : 'border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50'
@@ -661,11 +678,11 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
                 </div>
               ) : scanSuccess ? (
                 <div className="flex flex-col items-center justify-center py-8 gap-3">
-                  <div className="h-14 w-14 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                    <IconCircleCheck className="h-7 w-7 text-green-600 dark:text-green-400" />
+                  <div className="h-14 w-14 rounded-full bg-success/10 flex items-center justify-center">
+                    <IconCircleCheck className="h-7 w-7 text-success" />
                   </div>
                   <div className="text-center">
-                    <p className="text-sm font-medium text-green-700 dark:text-green-400">{t('scan_success')}</p>
+                    <p className="text-sm font-medium text-success">{t('scan_success')}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{t('scan_success_sub')}</p>
                   </div>
                 </div>
@@ -774,9 +791,25 @@ export function SchichtplanungDialog({ open, onClose, onSubmit, defaultValues, r
               const renderField = (k: string) => {
                 const inlineHints = computedLayout.anchors[k] ?? [];
                 const refs = applookupRefs[k] ?? [];
+                // A field the plan gives to a TOOL. On CREATE it is not shown
+                // at all — the value does not exist yet and typing one only
+                // gets overwritten. On EDIT it stays a normal input with a
+                // note: when a tool could not compose its value (a missing
+                // ingredient), this is the only place to repair the record.
+                if (SYSTEM_ASSIGNED.includes(k) && !recordId) {
+                  return (
+                    <div key={k} className="space-y-1.5 min-w-0">
+                      <Label>{labelFor(k)}</Label>
+                      <p className="text-sm text-muted-foreground">{t('assigned_by_system')}</p>
+                    </div>
+                  );
+                }
                 return (
                   <div key={k} className="space-y-1.5 min-w-0">
                     {fieldBlocks[k]}
+                    {SYSTEM_ASSIGNED.includes(k) && (
+                      <p className="text-xs text-muted-foreground">{t('assigned_by_system')}</p>
+                    )}
                     {refs.map(({ lookupKey }) => {
                       // Show the live numeric value the formula will pull from
                       // the selected lookup target (e.g. "Monatspreis: 34,90 €"

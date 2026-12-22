@@ -1,10 +1,13 @@
 // AUTOMATICALLY GENERATED SERVICE
-import { APP_IDS, LOOKUP_OPTIONS, FIELD_TYPES } from '@/types/app';
+import { APP_IDS, LOOKUP_OPTIONS, FIELD_TYPES, geoForWire } from '@/types/app';
 import { ensureUploadableImage } from '@/lib/ai';
+import { REST_URL, restFetch } from '@/lib/origin';
+import { reportFailedWrite } from '@/lib/sentry';
 import type { Mitarbeiter, Schichttypen, Schichtplanung, CreateMitarbeiter, CreateSchichttypen, CreateSchichtplanung } from '@/types/app';
 
-// Base Configuration
-const API_BASE_URL = 'https://ci04.ci.xist4c.de/rest';
+// Base Configuration — the host is a RUNTIME fact (lib/origin.ts):
+// a bundle copied to another LA instance must talk to THAT instance.
+const API_BASE_URL = REST_URL;
 
 // --- HELPER FUNCTIONS ---
 export function extractRecordId(url: unknown): string | null {
@@ -30,12 +33,15 @@ export function extractRecordIds(urls: unknown): string[] {
 }
 
 export function createRecordUrl(appId: string, recordId: string): string {
-  return `https://ci04.ci.xist4c.de/rest/apps/${appId}/records/${recordId}`;
+  return `${API_BASE_URL}/apps/${appId}/records/${recordId}`;
 }
 
 export class LivingAppsApiError extends Error {
   status: number;
   type?: string;
+  /** Stable error type identifier — the last path segment of `type`
+   *  (v1: `…/rest/v1/docs/errors/<id>`, e.g. `no_app_permission`). */
+  code?: string;
   control_identifier?: string;
   control_type?: string;
   field_type?: string;
@@ -46,6 +52,7 @@ export class LivingAppsApiError extends Error {
     this.status = status;
     if (raw) {
       this.type = typeof raw.type === 'string' ? raw.type : undefined;
+      this.code = this.type ? this.type.replace(/\/+$/, '').split('/').pop() : undefined;
       this.control_identifier = typeof raw.control_identifier === 'string' ? raw.control_identifier : undefined;
       this.control_type = typeof raw.control_type === 'string' ? raw.control_type : undefined;
       this.field_type = typeof raw.field_type === 'string' ? raw.field_type : undefined;
@@ -73,6 +80,43 @@ async function parseErrorBody(response: Response): Promise<{ message: string; ra
 export interface CallApiOptions {
   /** Skip errorbus dispatch for expected failures (e.g. optional-param 404s). */
   silent?: boolean;
+  /** Abort the request (a keystroke replacing the previous search). */
+  signal?: AbortSignal;
+}
+
+/** Query options of GET /apps/{id}/records — filter/orderby are vSQL (see the journey layer's
+ *  buildSearchFilter; never concatenate user input into them yourself). */
+export interface RecordQuery {
+  filter?: string;
+  orderby?: string[];
+  limit?: number;
+  offset?: number;
+  /** Field projection (`field=` repeated). The record's `fields` then holds ONLY these keys. */
+  fields?: string[];
+  signal?: AbortSignal;
+  /** A read a display surface repeats (polling, a live board): a network failure
+ *  is no toast — the surface keeps its last state and says it is stale (S-9). */
+  silent?: boolean;
+}
+// URLSearchParams encodes spaces as `+` — the API accepts it (verified live
+// 2026-09-02: orderby=r.v_nachname+asc → 200, sorted; filter with + → 200).
+export function recordQueryString(q: RecordQuery): string {
+  const p = new URLSearchParams();
+  if (q.filter) p.set('filter', q.filter);
+  for (const o of q.orderby ?? []) p.append('orderby', o);
+  for (const f of q.fields ?? []) p.append('field', f);
+  if (q.limit !== undefined) p.set('limit', String(Math.max(1, Math.floor(q.limit))));
+  if (q.offset !== undefined) p.set('offset', String(Math.max(0, Math.floor(q.offset))));
+  const s = p.toString();
+  return s ? `?${s}` : '';
+}
+/** `[[n]]` from aggregate_records?value=count() -> n; `[]` -> 0; anything else -> 0 (never NaN). */
+export function parseAggregateCount(data: unknown): number {
+  if (!Array.isArray(data)) return 0;
+  if (data.length === 0) return 0;
+  const first = data[0];
+  const n = Array.isArray(first) ? Number(first[0]) : Number(first);
+  return Number.isFinite(n) ? n : 0;
 }
 
 /** What the create and update helpers resolve to. Same `record_id`
@@ -87,28 +131,43 @@ export interface MutationResult {
   [key: string]: any;
 }
 
+/** The entity (APP_IDS key, lower case) a REST endpoint writes to — for the
+ *  failed-write report, which names the entity, never the record. */
+function entityOfEndpoint(endpoint: string): string | undefined {
+  const m = /\/apps\/([a-f0-9]{24})/.exec(endpoint);
+  if (!m) return undefined;
+  return (Object.keys(APP_IDS) as (keyof typeof APP_IDS)[]).find(k => APP_IDS[k] === m[1])?.toLowerCase();
+}
+
 async function callApi(method: string, endpoint: string, data?: any, options?: CallApiOptions) {
   const silent = options?.silent === true;
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    response = await restFetch(`${API_BASE_URL}${endpoint}`, {
       method,
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',  // Nutze Session Cookies für Auth
+      signal: options?.signal,
       body: data ? JSON.stringify(data) : undefined
     });
   } catch (netErr) {
+    // A search the user typed past is cancelled, not broken — it must not
+    // raise an error toast on its way out.
+    if (netErr instanceof Error && netErr.name === 'AbortError') throw netErr;
     const message = netErr instanceof Error ? netErr.message : String(netErr);
     if (!silent) {
       window.dispatchEvent(new CustomEvent('errorbus:emit', { detail: {
         source: 'network', message, status: 0,
       } }));
     }
+    if (method !== 'GET') reportFailedWrite({ method, status: 0, entity: entityOfEndpoint(endpoint) });
     throw netErr;
   }
   if (!response.ok) {
-    // 401/403 go to the login screen only — never to the errorbus (repair can't fix auth).
-    const isAuthError = response.status === 401 || response.status === 403;
+    // 401 = not signed in → the login screen, never the errorbus (repair can't fix auth).
+    // 403 = signed in, but this list is not theirs to read or write: a notice,
+    // the page stays (05.10.2026 — it used to say „not logged in“ and blank everything).
+    const isAuthError = response.status === 401;
     if (isAuthError) window.dispatchEvent(new Event('auth-error'));
     const { message, raw } = await parseErrorBody(response);
     const err = new LivingAppsApiError(message, response.status, raw);
@@ -123,6 +182,11 @@ async function callApi(method: string, endpoint: string, data?: any, options?: C
         detail: err.detail,
         message: err.message,
       } }));
+    }
+    // A refused write goes to Sentry as well as to the toast: the user sees it,
+    // now we do too (27.10.2026 — not one failed save had ever reached Sentry).
+    if (method !== 'GET') {
+      reportFailedWrite({ method, status: err.status, code: err.code, field: err.control_identifier, entity: entityOfEndpoint(endpoint) });
     }
     throw err;
   }
@@ -139,13 +203,16 @@ export async function uploadFile(file: File | Blob, filename?: string): Promise<
   if (file instanceof File) file = await ensureUploadableImage(file);
   const formData = new FormData();
   formData.append('file', file, filename ?? (file instanceof File ? file.name : 'upload'));
-  const res = await fetch(`${API_BASE_URL}/files`, {
+  const res = await restFetch(`${API_BASE_URL}/files`, {
     method: 'POST',
     credentials: 'include',
     body: formData,
   });
   if (!res.ok) {
-    if (res.status === 401 || res.status === 403) window.dispatchEvent(new Event('auth-error'));
+    if (res.status === 401) window.dispatchEvent(new Event('auth-error'));
+    else if (res.status === 403) window.dispatchEvent(new CustomEvent('errorbus:emit', { detail: {
+      source: 'api', status: 403, message: 'File upload failed: 403',
+    } }));
     throw new Error(`File upload failed: ${res.status}`);
   }
   const data = await res.json();
@@ -295,6 +362,8 @@ export function cleanFieldsForApi(
       if ((ft.startsWith('lookup/')) && val === undefined) { clean[k] = null; continue; }
       // multiplelookup fields: undefined/null → [] (clear multi lookup)
       if ((ft.startsWith('multiplelookup/')) && (val === undefined || val === null)) { clean[k] = []; continue; }
+      // geo: the API refuses a point without `info`
+      if (ft === 'geo') { clean[k] = geoForWire(val); continue; }
       if (typeof val !== 'string' || !val) continue;
       if (ft === 'date/datetimeminute') clean[k] = val.slice(0, 16);
       else if (ft === 'date/date') clean[k] = val.slice(0, 10);
@@ -370,9 +439,18 @@ export async function getAppGroups(): Promise<AppGroupInfo[]> {
     })
     .sort((a, b) => b.createdat.localeCompare(a.createdat));
 
-  // Check which appgroups have a deployed dashboard via app params
+  // Check which appgroups have a deployed dashboard via app params. The
+  // namespaced klar.dashboard_url is readable for every member; members
+  // without app_edit get a 404 for la_page_header_additional_url.
+  const dashboardParam = async (appId: string) => {
+    try {
+      const p = await callApi('GET', `/apps/${appId}/params/klar.dashboard_url`, undefined, { silent: true });
+      if (p && typeof p.value === 'string' && p.value.length > 0) return p;
+    } catch { /* not written yet: fall back */ }
+    return callApi('GET', `/apps/${appId}/params/la_page_header_additional_url`, undefined, { silent: true });
+  };
   const paramChecks = await Promise.allSettled(
-    groups.map(g => callApi('GET', `/apps/${(g as any)._firstAppId}/params/la_page_header_additional_url`, undefined, { silent: true }))
+    groups.map(g => dashboardParam((g as any)._firstAppId))
   );
   paramChecks.forEach((result, i) => {
     if (result.status !== 'fulfilled' || !result.value) return;
@@ -399,6 +477,18 @@ export class LivingAppsService {
     })) as Mitarbeiter[];
     return hydrateRecords(records, 'mitarbeiter');
   }
+  static async queryMitarbeiter(q: RecordQuery = {}): Promise<Mitarbeiter[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.MITARBEITER}/records${recordQueryString(q)}`, undefined, { signal: q.signal, silent: q.silent });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Mitarbeiter[];
+    return hydrateRecords(records, 'mitarbeiter');
+  }
+  static async countMitarbeiter(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.MITARBEITER}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
+  }
   static async getMitarbeiterEntry(id: string): Promise<Mitarbeiter | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.MITARBEITER}/records/${id}`);
     const record = { record_id: data.id, ...data, createdat: data.created_at ?? '', updatedat: data.updated_at ?? null } as Mitarbeiter;
@@ -413,7 +503,9 @@ export class LivingAppsService {
     return { ...data, record_id: data.id };
   }
   static async deleteMitarbeiterEntry(id: string) {
-    return callApi('DELETE', `/apps/${APP_IDS.MITARBEITER}/records/${id}`);
+    const out = await callApi('DELETE', `/apps/${APP_IDS.MITARBEITER}/records/${id}`);
+    void import('@/lib/publicDoors').then(m => m.deleteDoorsAfterDelete('mitarbeiter', id)).catch(() => {});
+    return out;
   }
 
   // --- SCHICHTTYPEN ---
@@ -424,6 +516,18 @@ export class LivingAppsService {
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
     })) as Schichttypen[];
     return hydrateRecords(records, 'schichttypen');
+  }
+  static async querySchichttypen(q: RecordQuery = {}): Promise<Schichttypen[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.SCHICHTTYPEN}/records${recordQueryString(q)}`, undefined, { signal: q.signal, silent: q.silent });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Schichttypen[];
+    return hydrateRecords(records, 'schichttypen');
+  }
+  static async countSchichttypen(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.SCHICHTTYPEN}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
   }
   static async getSchichttypenEntry(id: string): Promise<Schichttypen | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.SCHICHTTYPEN}/records/${id}`);
@@ -439,7 +543,9 @@ export class LivingAppsService {
     return { ...data, record_id: data.id };
   }
   static async deleteSchichttypenEntry(id: string) {
-    return callApi('DELETE', `/apps/${APP_IDS.SCHICHTTYPEN}/records/${id}`);
+    const out = await callApi('DELETE', `/apps/${APP_IDS.SCHICHTTYPEN}/records/${id}`);
+    void import('@/lib/publicDoors').then(m => m.deleteDoorsAfterDelete('schichttypen', id)).catch(() => {});
+    return out;
   }
 
   // --- SCHICHTPLANUNG ---
@@ -450,6 +556,18 @@ export class LivingAppsService {
       createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
     })) as Schichtplanung[];
     return hydrateRecords(records, 'schichtplanung');
+  }
+  static async querySchichtplanung(q: RecordQuery = {}): Promise<Schichtplanung[]> {
+    const data = await callApi('GET', `/apps/${APP_IDS.SCHICHTPLANUNG}/records${recordQueryString(q)}`, undefined, { signal: q.signal, silent: q.silent });
+    const records = Object.entries(data).map(([id, rec]: [string, any]) => ({
+      record_id: id, ...rec,
+      createdat: rec.created_at ?? '', updatedat: rec.updated_at ?? null,
+    })) as Schichtplanung[];
+    return hydrateRecords(records, 'schichtplanung');
+  }
+  static async countSchichtplanung(filter?: string, signal?: AbortSignal): Promise<number> {
+    const data = await callApi('GET', `/apps/${APP_IDS.SCHICHTPLANUNG}/aggregate_records${recordQueryString({ filter })}${filter ? '&' : '?'}value=count()`, undefined, { signal, silent: true });
+    return parseAggregateCount(data);
   }
   static async getSchichtplanungEntry(id: string): Promise<Schichtplanung | undefined> {
     const data = await callApi('GET', `/apps/${APP_IDS.SCHICHTPLANUNG}/records/${id}`);
@@ -465,7 +583,9 @@ export class LivingAppsService {
     return { ...data, record_id: data.id };
   }
   static async deleteSchichtplanungEntry(id: string) {
-    return callApi('DELETE', `/apps/${APP_IDS.SCHICHTPLANUNG}/records/${id}`);
+    const out = await callApi('DELETE', `/apps/${APP_IDS.SCHICHTPLANUNG}/records/${id}`);
+    void import('@/lib/publicDoors').then(m => m.deleteDoorsAfterDelete('schichtplanung', id)).catch(() => {});
+    return out;
   }
 
 }

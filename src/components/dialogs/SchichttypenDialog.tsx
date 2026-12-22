@@ -13,7 +13,7 @@
  *  ✓ useState<SchichttypenDialogDefaults | undefined>(undefined)
  */
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import type { Schichttypen, LookupValue } from '@/types/app';
+import type { Schichttypen, LookupValue, CreateSchichttypen } from '@/types/app';
 import { APP_IDS, LOOKUP_OPTIONS } from '@/types/app';
 import { extractRecordId, createRecordUrl, cleanFieldsForApi, getUserProfile } from '@/services/livingAppsService';
 import {
@@ -24,9 +24,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ComputedContext } from '@/config/form-enhancements/types';
-import { applyFieldOrder, flattenFieldOrder, applyDefaults, evalComputed, numberInputProps, clampNumberValue, classifyComputed, extractApplookupRefs, mergeApplookupRefs, resolveApplookupRef } from '@/config/form-enhancements/types';
+import { applyFieldOrder, flattenFieldOrder, applyDefaults, evalComputed, numberInputProps, clampNumberValue, classifyComputed, extractApplookupRefs, mergeApplookupRefs, resolveApplookupRef, dialogLabel, dropHidden } from '@/config/form-enhancements/types';
 import { formEnhancements, computedDeps, computedApplookupRefs } from '@/config/form-enhancements/Schichttypen';
 import { AttachmentsSection } from '@/components/AttachmentsSection';
+import { requiredMessage } from '@/lib/journey/messages';
 import { t, appLabel, fieldLabel, lookupLabel, localeTag, CURRENCY } from '@/i18n';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -91,6 +92,9 @@ export function SchichttypenDialog({ open, onClose, onSubmit, defaultValues, rec
       return true;
     }
   }, [fields, normalizedDefaults]);
+  // Fields the plan assigns to a tool (empty without a plan).
+  const SYSTEM_ASSIGNED: string[] = [];
+  const PLAN_CREATE_PRESETS: Partial<CreateSchichttypen> = {};
   const [showErrors, setShowErrors] = useState(false);
   const REQUIRED_FIELDS = ['startzeit', 'endzeit', 'schichtname'] as const;
   const missingRequired = REQUIRED_FIELDS.filter(k => {
@@ -146,7 +150,7 @@ export function SchichttypenDialog({ open, onClose, onSubmit, defaultValues, rec
 
   useEffect(() => {
     if (open) {
-      setFields(applyDefaults(normalizedDefaults ?? {}, formEnhancements.defaults) as Partial<Schichttypen['fields']>);
+      setFields(applyDefaults({ ...(recordId ? {} : normalizeDefaults(PLAN_CREATE_PRESETS)), ...(normalizedDefaults ?? {}) }, formEnhancements.defaults) as Partial<Schichttypen['fields']>);
       setPreview(null);
       setScanSuccess(false);
       setAiText('');
@@ -245,7 +249,7 @@ export function SchichttypenDialog({ open, onClose, onSubmit, defaultValues, rec
         }
       }
       const photoContext = contextParts.length ? contextParts.join('\n') : undefined;
-      const schema = `{\n  "startzeit": string | null, // Startzeit\n  "endzeit": string | null, // Endzeit\n  "bereich": string | null, // Bereich / Abteilung\n  "schichtfarbe": LookupValue | null, // Farbe zur Kennzeichnung (select one key: "gruen" | "blau" | "gelb" | "orange" | "rot" | "grau") mapping: gruen={'label': 'Grün', 'translations': None}, blau={'label': 'Blau', 'translations': None}, gelb={'label': 'Gelb', 'translations': None}, orange={'label': 'Orange', 'translations': None}, rot={'label': 'Rot', 'translations': None}, grau={'label': 'Grau', 'translations': None}\n  "beschreibung": string | null, // Beschreibung\n  "schichtname": string | null, // Schichtname\n}`;
+      const schema = `{\n  "startzeit": string | null, // Startzeit\n  "endzeit": string | null, // Endzeit\n  "bereich": string | null, // Bereich / Abteilung\n  "schichtfarbe": LookupValue | null, // Farbe zur Kennzeichnung (select one key: "gruen" | "blau" | "gelb" | "orange" | "rot" | "grau") mapping: gruen=Grün, blau=Blau, gelb=Gelb, orange=Orange, rot=Rot, grau=Grau\n  "beschreibung": string | null, // Beschreibung\n  "schichtname": string | null, // Schichtname\n}`;
       const raw = await extractFromInput<Record<string, unknown>>(schema, {
         dataUri: uri,
         userText: aiText.trim() || undefined,
@@ -302,47 +306,51 @@ export function SchichttypenDialog({ open, onClose, onSubmit, defaultValues, rec
     }
   }, []);
 
-  const DIALOG_INTENT = defaultValues
-    ? t('edit_entity', { entity: appLabel('schichttypen') })
-    : t('new_entity', { entity: appLabel('schichttypen') });
+  // EDIT is a record, not a prefill: openCreate(defaults) used to read „bearbeiten“
+  // (acceptance 4, L-42) because the title keyed on defaultValues
+  const DIALOG_INTENT = recordId
+    ? (formEnhancements.title?.edit ?? t('edit_entity', { entity: appLabel('schichttypen') }))
+    : (formEnhancements.title?.create ?? t('new_entity', { entity: appLabel('schichttypen') }));
+  // the dialog's word for a field — the config may rename it (S-3)
+  const labelFor = (k: string) => dialogLabel(formEnhancements, k, fieldLabel('schichttypen', k));
 
   const fieldBlocks: Record<string, React.ReactNode> = {
     'startzeit': (
       <div key="startzeit" className="space-y-1.5">
-        <Label htmlFor="startzeit">{fieldLabel('schichttypen', 'startzeit')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="startzeit">{labelFor('startzeit')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="startzeit"
-          placeholder="z. B. 06:00, 8:00 Uhr"
+          placeholder=""
           value={fields.startzeit ?? ''}
           onChange={e => setFields(f => ({ ...f, startzeit: e.target.value }))}
           required
         />
         {showErrors && !fields.startzeit && (
-          <p className="text-xs text-destructive mt-1">{t('required_hint')}</p>
+          <p className="text-xs text-destructive mt-1" role="alert">{requiredMessage('schichttypen', 'startzeit')}</p>
         )}
       </div>
     ),
     'endzeit': (
       <div key="endzeit" className="space-y-1.5">
-        <Label htmlFor="endzeit">{fieldLabel('schichttypen', 'endzeit')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="endzeit">{labelFor('endzeit')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="endzeit"
-          placeholder="z. B. 14:00, 16:00 Uhr"
+          placeholder=""
           value={fields.endzeit ?? ''}
           onChange={e => setFields(f => ({ ...f, endzeit: e.target.value }))}
           required
         />
         {showErrors && !fields.endzeit && (
-          <p className="text-xs text-destructive mt-1">{t('required_hint')}</p>
+          <p className="text-xs text-destructive mt-1" role="alert">{requiredMessage('schichttypen', 'endzeit')}</p>
         )}
       </div>
     ),
     'bereich': (
       <div key="bereich" className="space-y-1.5">
-        <Label htmlFor="bereich">{fieldLabel('schichttypen', 'bereich')}</Label>
+        <Label htmlFor="bereich">{labelFor('bereich')}</Label>
         <Input
           id="bereich"
-          placeholder="z. B. Produktion, Verwaltung"
+          placeholder=""
           value={fields.bereich ?? ''}
           onChange={e => setFields(f => ({ ...f, bereich: e.target.value }))}
         />
@@ -350,30 +358,30 @@ export function SchichttypenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'schichtfarbe': (
       <div key="schichtfarbe" className="space-y-1.5">
-        <Label htmlFor="schichtfarbe">{fieldLabel('schichttypen', 'schichtfarbe')}</Label>
+        <Label htmlFor="schichtfarbe">{labelFor('schichtfarbe')}</Label>
         <Select
           value={lookupKey(fields.schichtfarbe) ?? ''}
           onValueChange={v => setFields(f => ({ ...f, schichtfarbe: v === 'none' ? undefined : v as any }))}
         >
-          <SelectTrigger id="schichtfarbe" className="max-sm:h-11"><SelectValue placeholder="Farbe auswählen" /></SelectTrigger>
+          <SelectTrigger id="schichtfarbe" className="max-sm:h-11"><SelectValue placeholder="" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="none">—</SelectItem>
-            <SelectItem value="gruen">{lookupLabel('schichttypen', 'schichtfarbe', 'gruen') ?? '{\'label\': \'Grün\', \'translations\': None}'}</SelectItem>
-            <SelectItem value="blau">{lookupLabel('schichttypen', 'schichtfarbe', 'blau') ?? '{\'label\': \'Blau\', \'translations\': None}'}</SelectItem>
-            <SelectItem value="gelb">{lookupLabel('schichttypen', 'schichtfarbe', 'gelb') ?? '{\'label\': \'Gelb\', \'translations\': None}'}</SelectItem>
-            <SelectItem value="orange">{lookupLabel('schichttypen', 'schichtfarbe', 'orange') ?? '{\'label\': \'Orange\', \'translations\': None}'}</SelectItem>
-            <SelectItem value="rot">{lookupLabel('schichttypen', 'schichtfarbe', 'rot') ?? '{\'label\': \'Rot\', \'translations\': None}'}</SelectItem>
-            <SelectItem value="grau">{lookupLabel('schichttypen', 'schichtfarbe', 'grau') ?? '{\'label\': \'Grau\', \'translations\': None}'}</SelectItem>
+            <SelectItem value="gruen">{lookupLabel('schichttypen', 'schichtfarbe', 'gruen') ?? 'Grün'}</SelectItem>
+            <SelectItem value="blau">{lookupLabel('schichttypen', 'schichtfarbe', 'blau') ?? 'Blau'}</SelectItem>
+            <SelectItem value="gelb">{lookupLabel('schichttypen', 'schichtfarbe', 'gelb') ?? 'Gelb'}</SelectItem>
+            <SelectItem value="orange">{lookupLabel('schichttypen', 'schichtfarbe', 'orange') ?? 'Orange'}</SelectItem>
+            <SelectItem value="rot">{lookupLabel('schichttypen', 'schichtfarbe', 'rot') ?? 'Rot'}</SelectItem>
+            <SelectItem value="grau">{lookupLabel('schichttypen', 'schichtfarbe', 'grau') ?? 'Grau'}</SelectItem>
           </SelectContent>
         </Select>
       </div>
     ),
     'beschreibung': (
       <div key="beschreibung" className="space-y-1.5">
-        <Label htmlFor="beschreibung">{fieldLabel('schichttypen', 'beschreibung')}</Label>
+        <Label htmlFor="beschreibung">{labelFor('beschreibung')}</Label>
         <Textarea
           id="beschreibung"
-          placeholder="Anforderungen, Besonderheiten der Schicht..."
+          placeholder=""
           value={fields.beschreibung ?? ''}
           onChange={e => setFields(f => ({ ...f, beschreibung: e.target.value }))}
           rows={3}
@@ -382,21 +390,29 @@ export function SchichttypenDialog({ open, onClose, onSubmit, defaultValues, rec
     ),
     'schichtname': (
       <div key="schichtname" className="space-y-1.5">
-        <Label htmlFor="schichtname">{fieldLabel('schichttypen', 'schichtname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="schichtname">{labelFor('schichtname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="schichtname"
-          placeholder="z. B. Frühschicht, Spätschicht"
+          placeholder=""
           value={fields.schichtname ?? ''}
           onChange={e => setFields(f => ({ ...f, schichtname: e.target.value }))}
           required
         />
         {showErrors && !fields.schichtname && (
-          <p className="text-xs text-destructive mt-1">{t('required_hint')}</p>
+          <p className="text-xs text-destructive mt-1" role="alert">{requiredMessage('schichttypen', 'schichtname')}</p>
         )}
       </div>
     ),
   };
-  const orderedFields = applyFieldOrder(Object.keys(fieldBlocks), formEnhancements.fieldOrder);
+  // Fields this dialog never shows: the config's `hidden` and the fields the
+  // OVERVIEW changes with its own button (plan.dashboard.writes, how: button —
+  // a control, not a form value; S-3). A required field stays visible.
+  const DASHBOARD_BUTTON_FIELDS: string[] = [];
+  const ALWAYS_SHOWN: string[] = ['startzeit', 'endzeit', 'schichtname'];
+  // the values the plan's create flow sets itself (fixed:…): preset on create and
+  // not asked — the dialog is the record's door, the flow's rule still holds (S-12)
+  const HIDDEN = new Set<string>([...(formEnhancements.hidden ?? []), ...DASHBOARD_BUTTON_FIELDS, ...(recordId ? [] : Object.keys(PLAN_CREATE_PRESETS))].filter(k => !ALWAYS_SHOWN.includes(k)));
+  const orderedFields = dropHidden(applyFieldOrder(Object.keys(fieldBlocks), formEnhancements.fieldOrder), HIDDEN);
   const orderedFieldsKey = orderedFields.map((it) => typeof it === 'string' ? it : it.row.join('+')).join(',');
 
   // Render-Modell für Computed-Felder:
@@ -537,7 +553,7 @@ export function SchichttypenDialog({ open, onClose, onSubmit, defaultValues, rec
                 ${scanning
                   ? 'border-primary/40 bg-primary/5'
                   : scanSuccess
-                    ? 'border-green-500/40 bg-green-50/50 dark:bg-green-950/20'
+                    ? 'border-success/40 bg-success/5'
                     : dragOver
                       ? 'border-primary bg-primary/10 scale-[1.01]'
                       : 'border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50'
@@ -556,11 +572,11 @@ export function SchichttypenDialog({ open, onClose, onSubmit, defaultValues, rec
                 </div>
               ) : scanSuccess ? (
                 <div className="flex flex-col items-center justify-center py-8 gap-3">
-                  <div className="h-14 w-14 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                    <IconCircleCheck className="h-7 w-7 text-green-600 dark:text-green-400" />
+                  <div className="h-14 w-14 rounded-full bg-success/10 flex items-center justify-center">
+                    <IconCircleCheck className="h-7 w-7 text-success" />
                   </div>
                   <div className="text-center">
-                    <p className="text-sm font-medium text-green-700 dark:text-green-400">{t('scan_success')}</p>
+                    <p className="text-sm font-medium text-success">{t('scan_success')}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{t('scan_success_sub')}</p>
                   </div>
                 </div>
@@ -669,9 +685,25 @@ export function SchichttypenDialog({ open, onClose, onSubmit, defaultValues, rec
               const renderField = (k: string) => {
                 const inlineHints = computedLayout.anchors[k] ?? [];
                 const refs = applookupRefs[k] ?? [];
+                // A field the plan gives to a TOOL. On CREATE it is not shown
+                // at all — the value does not exist yet and typing one only
+                // gets overwritten. On EDIT it stays a normal input with a
+                // note: when a tool could not compose its value (a missing
+                // ingredient), this is the only place to repair the record.
+                if (SYSTEM_ASSIGNED.includes(k) && !recordId) {
+                  return (
+                    <div key={k} className="space-y-1.5 min-w-0">
+                      <Label>{labelFor(k)}</Label>
+                      <p className="text-sm text-muted-foreground">{t('assigned_by_system')}</p>
+                    </div>
+                  );
+                }
                 return (
                   <div key={k} className="space-y-1.5 min-w-0">
                     {fieldBlocks[k]}
+                    {SYSTEM_ASSIGNED.includes(k) && (
+                      <p className="text-xs text-muted-foreground">{t('assigned_by_system')}</p>
+                    )}
                     {refs.map(({ lookupKey }) => {
                       // Show the live numeric value the formula will pull from
                       // the selected lookup target (e.g. "Monatspreis: 34,90 €"

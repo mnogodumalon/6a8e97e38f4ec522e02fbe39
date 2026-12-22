@@ -13,7 +13,7 @@
  *  ✓ useState<MitarbeiterDialogDefaults | undefined>(undefined)
  */
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import type { Mitarbeiter, LookupValue } from '@/types/app';
+import type { Mitarbeiter, LookupValue, CreateMitarbeiter } from '@/types/app';
 import { APP_IDS, LOOKUP_OPTIONS } from '@/types/app';
 import { extractRecordId, createRecordUrl, cleanFieldsForApi, getUserProfile } from '@/services/livingAppsService';
 import {
@@ -24,9 +24,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { ComputedContext } from '@/config/form-enhancements/types';
-import { applyFieldOrder, flattenFieldOrder, applyDefaults, evalComputed, numberInputProps, clampNumberValue, classifyComputed, extractApplookupRefs, mergeApplookupRefs, resolveApplookupRef } from '@/config/form-enhancements/types';
+import { applyFieldOrder, flattenFieldOrder, applyDefaults, evalComputed, numberInputProps, clampNumberValue, classifyComputed, extractApplookupRefs, mergeApplookupRefs, resolveApplookupRef, dialogLabel, dropHidden } from '@/config/form-enhancements/types';
 import { formEnhancements, computedDeps, computedApplookupRefs } from '@/config/form-enhancements/Mitarbeiter';
 import { AttachmentsSection } from '@/components/AttachmentsSection';
+import { requiredMessage } from '@/lib/journey/messages';
 import { t, appLabel, fieldLabel, lookupLabel, localeTag, CURRENCY } from '@/i18n';
 import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/DatePicker';
@@ -88,6 +89,9 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
       return true;
     }
   }, [fields, normalizedDefaults]);
+  // Fields the plan assigns to a tool (empty without a plan).
+  const SYSTEM_ASSIGNED: string[] = [];
+  const PLAN_CREATE_PRESETS: Partial<CreateMitarbeiter> = {};
   const [showErrors, setShowErrors] = useState(false);
   const REQUIRED_FIELDS = ['vorname', 'nachname'] as const;
   const missingRequired = REQUIRED_FIELDS.filter(k => {
@@ -143,7 +147,7 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
 
   useEffect(() => {
     if (open) {
-      setFields(applyDefaults(normalizedDefaults ?? {}, formEnhancements.defaults) as Partial<Mitarbeiter['fields']>);
+      setFields(applyDefaults({ ...(recordId ? {} : normalizeDefaults(PLAN_CREATE_PRESETS)), ...(normalizedDefaults ?? {}) }, formEnhancements.defaults) as Partial<Mitarbeiter['fields']>);
       setPreview(null);
       setScanSuccess(false);
       setAiText('');
@@ -242,7 +246,7 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
         }
       }
       const photoContext = contextParts.length ? contextParts.join('\n') : undefined;
-      const schema = `{\n  "vorname": string | null, // Vorname\n  "nachname": string | null, // Nachname\n  "abteilung": string | null, // Abteilung\n  "position": string | null, // Position / Rolle\n  "telefon": string | null, // Telefonnummer\n  "email": string | null, // E-Mail-Adresse\n  "beschaeftigungsart": LookupValue | null, // Beschäftigungsart (select one key: "vollzeit" | "teilzeit" | "minijob" | "aushilfe") mapping: vollzeit={'label': 'Vollzeit', 'translations': None}, teilzeit={'label': 'Teilzeit', 'translations': None}, minijob={'label': 'Minijob', 'translations': None}, aushilfe={'label': 'Aushilfe', 'translations': None}\n  "eintrittsdatum": string | null, // YYYY-MM-DD\n  "notizen": string | null, // Notizen\n}`;
+      const schema = `{\n  "vorname": string | null, // Vorname\n  "nachname": string | null, // Nachname\n  "abteilung": string | null, // Abteilung\n  "position": string | null, // Position / Rolle\n  "telefon": string | null, // Telefonnummer\n  "email": string | null, // E-Mail-Adresse\n  "beschaeftigungsart": LookupValue | null, // Beschäftigungsart (select one key: "vollzeit" | "teilzeit" | "minijob" | "aushilfe") mapping: vollzeit=Vollzeit, teilzeit=Teilzeit, minijob=Minijob, aushilfe=Aushilfe\n  "eintrittsdatum": string | null, // YYYY-MM-DD\n  "notizen": string | null, // Notizen\n}`;
       const raw = await extractFromInput<Record<string, unknown>>(schema, {
         dataUri: uri,
         userText: aiText.trim() || undefined,
@@ -299,47 +303,51 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
     }
   }, []);
 
-  const DIALOG_INTENT = defaultValues
-    ? t('edit_entity', { entity: appLabel('mitarbeiter') })
-    : t('new_entity', { entity: appLabel('mitarbeiter') });
+  // EDIT is a record, not a prefill: openCreate(defaults) used to read „bearbeiten“
+  // (acceptance 4, L-42) because the title keyed on defaultValues
+  const DIALOG_INTENT = recordId
+    ? (formEnhancements.title?.edit ?? t('edit_entity', { entity: appLabel('mitarbeiter') }))
+    : (formEnhancements.title?.create ?? t('new_entity', { entity: appLabel('mitarbeiter') }));
+  // the dialog's word for a field — the config may rename it (S-3)
+  const labelFor = (k: string) => dialogLabel(formEnhancements, k, fieldLabel('mitarbeiter', k));
 
   const fieldBlocks: Record<string, React.ReactNode> = {
     'vorname': (
       <div key="vorname" className="space-y-1.5">
-        <Label htmlFor="vorname">{fieldLabel('mitarbeiter', 'vorname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="vorname">{labelFor('vorname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="vorname"
-          placeholder="z. B. Max"
+          placeholder=""
           value={fields.vorname ?? ''}
           onChange={e => setFields(f => ({ ...f, vorname: e.target.value }))}
           required
         />
         {showErrors && !fields.vorname && (
-          <p className="text-xs text-destructive mt-1">{t('required_hint')}</p>
+          <p className="text-xs text-destructive mt-1" role="alert">{requiredMessage('mitarbeiter', 'vorname')}</p>
         )}
       </div>
     ),
     'nachname': (
       <div key="nachname" className="space-y-1.5">
-        <Label htmlFor="nachname">{fieldLabel('mitarbeiter', 'nachname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
+        <Label htmlFor="nachname">{labelFor('nachname')} <span className="text-destructive" aria-hidden="true">*</span></Label>
         <Input
           id="nachname"
-          placeholder="z. B. Müller"
+          placeholder=""
           value={fields.nachname ?? ''}
           onChange={e => setFields(f => ({ ...f, nachname: e.target.value }))}
           required
         />
         {showErrors && !fields.nachname && (
-          <p className="text-xs text-destructive mt-1">{t('required_hint')}</p>
+          <p className="text-xs text-destructive mt-1" role="alert">{requiredMessage('mitarbeiter', 'nachname')}</p>
         )}
       </div>
     ),
     'abteilung': (
       <div key="abteilung" className="space-y-1.5">
-        <Label htmlFor="abteilung">{fieldLabel('mitarbeiter', 'abteilung')}</Label>
+        <Label htmlFor="abteilung">{labelFor('abteilung')}</Label>
         <Input
           id="abteilung"
-          placeholder="z. B. Lager, Verkauf"
+          placeholder=""
           value={fields.abteilung ?? ''}
           onChange={e => setFields(f => ({ ...f, abteilung: e.target.value }))}
         />
@@ -347,10 +355,10 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
     ),
     'position': (
       <div key="position" className="space-y-1.5">
-        <Label htmlFor="position">{fieldLabel('mitarbeiter', 'position')}</Label>
+        <Label htmlFor="position">{labelFor('position')}</Label>
         <Input
           id="position"
-          placeholder="z. B. Lagermeister"
+          placeholder=""
           value={fields.position ?? ''}
           onChange={e => setFields(f => ({ ...f, position: e.target.value }))}
         />
@@ -358,9 +366,12 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
     ),
     'telefon': (
       <div key="telefon" className="space-y-1.5">
-        <Label htmlFor="telefon">{fieldLabel('mitarbeiter', 'telefon')}</Label>
+        <Label htmlFor="telefon">{labelFor('telefon')}</Label>
         <Input
           id="telefon"
+          type="tel"
+          inputMode="tel"
+          placeholder=""
           value={fields.telefon ?? ''}
           onChange={e => setFields(f => ({ ...f, telefon: e.target.value }))}
         />
@@ -368,11 +379,12 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
     ),
     'email': (
       <div key="email" className="space-y-1.5">
-        <Label htmlFor="email">{fieldLabel('mitarbeiter', 'email')}</Label>
+        <Label htmlFor="email">{labelFor('email')}</Label>
         <Input
           id="email"
           type="email"
-          placeholder="z. B. max@beispiel.de"
+          inputMode="email"
+          placeholder=""
           value={fields.email ?? ''}
           onChange={e => setFields(f => ({ ...f, email: e.target.value }))}
         />
@@ -380,7 +392,7 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
     ),
     'beschaeftigungsart': (
       <div key="beschaeftigungsart" className="space-y-1.5">
-        <Label htmlFor="beschaeftigungsart">{fieldLabel('mitarbeiter', 'beschaeftigungsart')}</Label>
+        <Label htmlFor="beschaeftigungsart">{labelFor('beschaeftigungsart')}</Label>
         <div role="radiogroup" className="flex flex-wrap gap-1.5">
           <button
             type="button"
@@ -393,7 +405,7 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
                 : 'bg-background text-foreground border-input hover:bg-accent'
             }`}
           >
-            {lookupLabel('mitarbeiter', 'beschaeftigungsart', 'vollzeit') ?? '{\'label\': \'Vollzeit\', \'translations\': None}'}
+            {lookupLabel('mitarbeiter', 'beschaeftigungsart', 'vollzeit') ?? 'Vollzeit'}
           </button>
           <button
             type="button"
@@ -406,7 +418,7 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
                 : 'bg-background text-foreground border-input hover:bg-accent'
             }`}
           >
-            {lookupLabel('mitarbeiter', 'beschaeftigungsart', 'teilzeit') ?? '{\'label\': \'Teilzeit\', \'translations\': None}'}
+            {lookupLabel('mitarbeiter', 'beschaeftigungsart', 'teilzeit') ?? 'Teilzeit'}
           </button>
           <button
             type="button"
@@ -419,7 +431,7 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
                 : 'bg-background text-foreground border-input hover:bg-accent'
             }`}
           >
-            {lookupLabel('mitarbeiter', 'beschaeftigungsart', 'minijob') ?? '{\'label\': \'Minijob\', \'translations\': None}'}
+            {lookupLabel('mitarbeiter', 'beschaeftigungsart', 'minijob') ?? 'Minijob'}
           </button>
           <button
             type="button"
@@ -432,17 +444,17 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
                 : 'bg-background text-foreground border-input hover:bg-accent'
             }`}
           >
-            {lookupLabel('mitarbeiter', 'beschaeftigungsart', 'aushilfe') ?? '{\'label\': \'Aushilfe\', \'translations\': None}'}
+            {lookupLabel('mitarbeiter', 'beschaeftigungsart', 'aushilfe') ?? 'Aushilfe'}
           </button>
         </div>
       </div>
     ),
     'eintrittsdatum': (
       <div key="eintrittsdatum" className="space-y-1.5">
-        <Label htmlFor="eintrittsdatum">{fieldLabel('mitarbeiter', 'eintrittsdatum')}</Label>
+        <Label htmlFor="eintrittsdatum">{labelFor('eintrittsdatum')}</Label>
         <DatePicker
           id="eintrittsdatum"
-          placeholder="Wann tritt der Mitarbeiter ein?"
+          placeholder=""
           mode="date"
           value={fields.eintrittsdatum ?? null}
           onChange={v => setFields(f => ({ ...f, eintrittsdatum: v ?? undefined }))}
@@ -451,10 +463,10 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
     ),
     'notizen': (
       <div key="notizen" className="space-y-1.5">
-        <Label htmlFor="notizen">{fieldLabel('mitarbeiter', 'notizen')}</Label>
+        <Label htmlFor="notizen">{labelFor('notizen')}</Label>
         <Textarea
           id="notizen"
-          placeholder="Besonderheiten, Qualifikationen, Anmerkungen..."
+          placeholder=""
           value={fields.notizen ?? ''}
           onChange={e => setFields(f => ({ ...f, notizen: e.target.value }))}
           rows={3}
@@ -462,7 +474,15 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
       </div>
     ),
   };
-  const orderedFields = applyFieldOrder(Object.keys(fieldBlocks), formEnhancements.fieldOrder);
+  // Fields this dialog never shows: the config's `hidden` and the fields the
+  // OVERVIEW changes with its own button (plan.dashboard.writes, how: button —
+  // a control, not a form value; S-3). A required field stays visible.
+  const DASHBOARD_BUTTON_FIELDS: string[] = [];
+  const ALWAYS_SHOWN: string[] = ['vorname', 'nachname'];
+  // the values the plan's create flow sets itself (fixed:…): preset on create and
+  // not asked — the dialog is the record's door, the flow's rule still holds (S-12)
+  const HIDDEN = new Set<string>([...(formEnhancements.hidden ?? []), ...DASHBOARD_BUTTON_FIELDS, ...(recordId ? [] : Object.keys(PLAN_CREATE_PRESETS))].filter(k => !ALWAYS_SHOWN.includes(k)));
+  const orderedFields = dropHidden(applyFieldOrder(Object.keys(fieldBlocks), formEnhancements.fieldOrder), HIDDEN);
   const orderedFieldsKey = orderedFields.map((it) => typeof it === 'string' ? it : it.row.join('+')).join(',');
 
   // Render-Modell für Computed-Felder:
@@ -603,7 +623,7 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
                 ${scanning
                   ? 'border-primary/40 bg-primary/5'
                   : scanSuccess
-                    ? 'border-green-500/40 bg-green-50/50 dark:bg-green-950/20'
+                    ? 'border-success/40 bg-success/5'
                     : dragOver
                       ? 'border-primary bg-primary/10 scale-[1.01]'
                       : 'border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/50'
@@ -622,11 +642,11 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
                 </div>
               ) : scanSuccess ? (
                 <div className="flex flex-col items-center justify-center py-8 gap-3">
-                  <div className="h-14 w-14 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                    <IconCircleCheck className="h-7 w-7 text-green-600 dark:text-green-400" />
+                  <div className="h-14 w-14 rounded-full bg-success/10 flex items-center justify-center">
+                    <IconCircleCheck className="h-7 w-7 text-success" />
                   </div>
                   <div className="text-center">
-                    <p className="text-sm font-medium text-green-700 dark:text-green-400">{t('scan_success')}</p>
+                    <p className="text-sm font-medium text-success">{t('scan_success')}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{t('scan_success_sub')}</p>
                   </div>
                 </div>
@@ -735,9 +755,25 @@ export function MitarbeiterDialog({ open, onClose, onSubmit, defaultValues, reco
               const renderField = (k: string) => {
                 const inlineHints = computedLayout.anchors[k] ?? [];
                 const refs = applookupRefs[k] ?? [];
+                // A field the plan gives to a TOOL. On CREATE it is not shown
+                // at all — the value does not exist yet and typing one only
+                // gets overwritten. On EDIT it stays a normal input with a
+                // note: when a tool could not compose its value (a missing
+                // ingredient), this is the only place to repair the record.
+                if (SYSTEM_ASSIGNED.includes(k) && !recordId) {
+                  return (
+                    <div key={k} className="space-y-1.5 min-w-0">
+                      <Label>{labelFor(k)}</Label>
+                      <p className="text-sm text-muted-foreground">{t('assigned_by_system')}</p>
+                    </div>
+                  );
+                }
                 return (
                   <div key={k} className="space-y-1.5 min-w-0">
                     {fieldBlocks[k]}
+                    {SYSTEM_ASSIGNED.includes(k) && (
+                      <p className="text-xs text-muted-foreground">{t('assigned_by_system')}</p>
+                    )}
                     {refs.map(({ lookupKey }) => {
                       // Show the live numeric value the formula will pull from
                       // the selected lookup target (e.g. "Monatspreis: 34,90 €"

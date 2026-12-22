@@ -79,7 +79,8 @@ export function AddressAutocomplete({ onSelect, placeholder }: AddressAutocomple
   // Close the dropdown on an outside click.
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
+      const at = (e.composedPath()[0] ?? e.target) as Node; // not `e.target`: in a shadow root that is the host element
+      if (boxRef.current && !boxRef.current.contains(at)) setOpen(false);
     }
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);

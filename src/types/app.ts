@@ -3,7 +3,25 @@ import { lookupLabel } from '@/i18n';
 // AUTOMATICALLY GENERATED TYPES - DO NOT EDIT
 
 export type LookupValue = { key: string; label: string };
+/** A raw record URL (applookup reference). NEVER render this directly
+ *  in JSX — it is a URL, not a display value. Show the enriched `*Name`
+ *  field or resolve it via the entity map instead. Assignable to/from
+ *  string everywhere; the `& {}` keeps the alias NAME visible in tsc
+ *  error messages (a plain primitive alias gets normalized away). */
+export type RecordUrl = string & {};
 export type GeoLocation = { lat: number; long: number; info?: string };
+/** A geo value as the REST API takes it on WRITE: `info` is required there
+ *  (400 illegal_field_value "must contain the key 'info'" without it). A point
+ *  nobody named — the device's position, a map click — is named by its
+ *  coordinates. Every write path calls this (service, public client); anything
+ *  that is not a point passes through untouched. */
+export function geoForWire(v: unknown): unknown {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+  const g = v as { lat?: unknown; long?: unknown; info?: unknown };
+  if (typeof g.lat !== 'number' || typeof g.long !== 'number') return v;
+  if (typeof g.info === 'string' && g.info.trim()) return v;
+  return { ...g, info: `${g.lat.toFixed(5)}, ${g.long.toFixed(5)}` };
+}
 
 export type AttachmentType = 'file' | 'note' | 'url' | 'json';
 export interface Attachment {
@@ -78,8 +96,8 @@ export interface Schichtplanung {
   updatedat: string | null;
   fields: {
     datum?: string; // Format: YYYY-MM-DD oder ISO String
-    mitarbeiter?: string; // applookup -> URL zu 'Mitarbeiter' Record
-    schichttyp?: string; // applookup -> URL zu 'Schichttypen' Record
+    mitarbeiter?: RecordUrl; // applookup -> URL zu 'Mitarbeiter' Record
+    schichttyp?: RecordUrl; // applookup -> URL zu 'Schichttypen' Record
     status?: LookupValue;
     notizen?: string;
   };
@@ -94,13 +112,13 @@ export const APP_IDS = {
 
 export const LOOKUP_OPTIONS: Record<string, Record<string, {key: string, label: string}[]>> = {
   'mitarbeiter': {
-    beschaeftigungsart: [{ key: "vollzeit", get label() { return lookupLabel('mitarbeiter', 'beschaeftigungsart', "vollzeit") ?? "{'label': 'Vollzeit', 'translations': None}"; } }, { key: "teilzeit", get label() { return lookupLabel('mitarbeiter', 'beschaeftigungsart', "teilzeit") ?? "{'label': 'Teilzeit', 'translations': None}"; } }, { key: "minijob", get label() { return lookupLabel('mitarbeiter', 'beschaeftigungsart', "minijob") ?? "{'label': 'Minijob', 'translations': None}"; } }, { key: "aushilfe", get label() { return lookupLabel('mitarbeiter', 'beschaeftigungsart', "aushilfe") ?? "{'label': 'Aushilfe', 'translations': None}"; } }],
+    beschaeftigungsart: [{ key: "vollzeit", get label() { return lookupLabel('mitarbeiter', 'beschaeftigungsart', "vollzeit") ?? "Vollzeit"; } }, { key: "teilzeit", get label() { return lookupLabel('mitarbeiter', 'beschaeftigungsart', "teilzeit") ?? "Teilzeit"; } }, { key: "minijob", get label() { return lookupLabel('mitarbeiter', 'beschaeftigungsart', "minijob") ?? "Minijob"; } }, { key: "aushilfe", get label() { return lookupLabel('mitarbeiter', 'beschaeftigungsart', "aushilfe") ?? "Aushilfe"; } }],
   },
   'schichttypen': {
-    schichtfarbe: [{ key: "gruen", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "gruen") ?? "{'label': 'Grün', 'translations': None}"; } }, { key: "blau", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "blau") ?? "{'label': 'Blau', 'translations': None}"; } }, { key: "gelb", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "gelb") ?? "{'label': 'Gelb', 'translations': None}"; } }, { key: "orange", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "orange") ?? "{'label': 'Orange', 'translations': None}"; } }, { key: "rot", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "rot") ?? "{'label': 'Rot', 'translations': None}"; } }, { key: "grau", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "grau") ?? "{'label': 'Grau', 'translations': None}"; } }],
+    schichtfarbe: [{ key: "gruen", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "gruen") ?? "Grün"; } }, { key: "blau", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "blau") ?? "Blau"; } }, { key: "gelb", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "gelb") ?? "Gelb"; } }, { key: "orange", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "orange") ?? "Orange"; } }, { key: "rot", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "rot") ?? "Rot"; } }, { key: "grau", get label() { return lookupLabel('schichttypen', 'schichtfarbe', "grau") ?? "Grau"; } }],
   },
   'schichtplanung': {
-    status: [{ key: "geplant", get label() { return lookupLabel('schichtplanung', 'status', "geplant") ?? "{'label': 'Geplant', 'translations': None}"; } }, { key: "bestaetigt", get label() { return lookupLabel('schichtplanung', 'status', "bestaetigt") ?? "{'label': 'Bestätigt', 'translations': None}"; } }, { key: "abwesend", get label() { return lookupLabel('schichtplanung', 'status', "abwesend") ?? "{'label': 'Abwesend', 'translations': None}"; } }, { key: "vertretung", get label() { return lookupLabel('schichtplanung', 'status', "vertretung") ?? "{'label': 'Vertretung', 'translations': None}"; } }],
+    status: [{ key: "geplant", get label() { return lookupLabel('schichtplanung', 'status', "geplant") ?? "Geplant"; } }, { key: "bestaetigt", get label() { return lookupLabel('schichtplanung', 'status', "bestaetigt") ?? "Bestätigt"; } }, { key: "abwesend", get label() { return lookupLabel('schichtplanung', 'status', "abwesend") ?? "Abwesend"; } }, { key: "vertretung", get label() { return lookupLabel('schichtplanung', 'status', "vertretung") ?? "Vertretung"; } }],
   },
 };
 

@@ -43,8 +43,8 @@ export interface IntentLink {
 
 export const INTENTS: IntentLink[] = [
   // <custom:intents>
-  { path: '/intents/schicht-einplanen', label: { de: 'Schicht einplanen', en: 'Schedule shift' }, icon: IconCalendarPlus, description: 'Mitarbeiter schnell einer Schicht zuweisen' },
-  { path: '/intents/schicht-status', label: { de: 'Schicht bestätigen', en: 'Confirm shift' }, icon: IconClipboardCheck, description: 'Geplante Schichten bestaetigen oder als abwesend markieren' },
+  { path: '/intents/schicht-einplanen', label: { de: 'Schicht einplanen', en: 'Schedule shift' }, icon: IconCalendarPlus, description: { de: 'Mitarbeiter schnell einer Schicht zuweisen', en: 'Quickly assign employee to a shift' } },
+  { path: '/intents/schicht-status', label: { de: 'Schicht bestätigen', en: 'Confirm shift' }, icon: IconClipboardCheck, description: { de: 'Geplante Schichten bestaetigen oder als abwesend markieren', en: 'Confirm scheduled shifts or mark as absent' } },
   // </custom:intents>
 ];
 
@@ -56,3 +56,13 @@ export const INTENTS: IntentLink[] = [
  * never ran).
  */
 export const INTENTS_PENDING = false;
+
+/**
+ * When the Phase-1 bundle was deployed (ISO, set by the service together with
+ * INTENTS_PENDING). The sidebar stops showing the ghost row PENDING_MAX_MINUTES
+ * later on its own: a Phase 2 that ended red (or never ran) used to leave a
+ * pulsing "werden erstellt …" in every deployed Phase-1 bundle forever — no
+ * code path redeploys Phase 1 without the flag (live 03.09.2026).
+ */
+export const INTENTS_PENDING_SINCE: string | null = null;
+export const PENDING_MAX_MINUTES = 30;

@@ -87,7 +87,9 @@ export function Combobox({
   useEffect(() => {
     if (!open) return;
     const onDocClick = (e: MouseEvent) => {
-      if (!popRef.current?.contains(e.target as Node) && !triggerRef.current?.contains(e.target as Node)) {
+      // the first node of the path: `e.target` is only the host element when this runs in a shadow root
+      const at = (e.composedPath()[0] ?? e.target) as Node;
+      if (!popRef.current?.contains(at) && !triggerRef.current?.contains(at)) {
         setOpen(false);
       }
     };
@@ -315,7 +317,9 @@ export function MultiCombobox({
   useEffect(() => {
     if (!open) return;
     const onDocClick = (e: MouseEvent) => {
-      if (!popRef.current?.contains(e.target as Node) && !triggerRef.current?.contains(e.target as Node)) {
+      // the first node of the path: `e.target` is only the host element when this runs in a shadow root
+      const at = (e.composedPath()[0] ?? e.target) as Node;
+      if (!popRef.current?.contains(at) && !triggerRef.current?.contains(at)) {
         setOpen(false);
       }
     };

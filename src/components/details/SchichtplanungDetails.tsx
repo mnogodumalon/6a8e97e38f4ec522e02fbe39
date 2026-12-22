@@ -5,6 +5,8 @@ import {
   RecordSection, RecordField, RecordRelation, RecordAttachments,
 } from '@/components/widgets/RecordView';
 import { t, appLabel, fieldLabel } from '@/i18n';
+import { usePermissions } from '@/lib/permissions';
+import { displayNameOf } from '@/lib/journey/rules';
 
 export interface SchichtplanungDetailsProps {
   /** Der Record — enriched oder roh; alle Felder werden hier gerendert. */
@@ -26,6 +28,8 @@ export function SchichtplanungDetails({
   schichttypenList,
   onOpenSchichttypen,
 }: SchichtplanungDetailsProps) {
+  // attachments are a write to this record — read-only without the platform right
+  const perms = usePermissions();
   const mitarbeiterTarget = mitarbeiterList.find(r => r.record_id === extractRecordId(record.fields.mitarbeiter));
   const schichttypTarget = schichttypenList.find(r => r.record_id === extractRecordId(record.fields.schichttyp));
   return (
@@ -40,19 +44,19 @@ export function SchichtplanungDetails({
       <RecordSection title={t('relations')} cols={2}>
         <RecordRelation
           label={fieldLabel('schichtplanung', 'mitarbeiter')}
-          name={mitarbeiterTarget?.fields.vorname ?? '—'}
+          name={mitarbeiterTarget ? (displayNameOf('mitarbeiter', mitarbeiterTarget.fields as Record<string, unknown>) || '—') : '—'}
           meta={[mitarbeiterTarget?.fields.telefon, mitarbeiterTarget?.fields.email].filter(Boolean).join(' · ') || undefined}
           onClick={mitarbeiterTarget && onOpenMitarbeiter ? () => onOpenMitarbeiter!(mitarbeiterTarget!) : undefined}
         />
         <RecordRelation
           label={fieldLabel('schichtplanung', 'schichttyp')}
-          name={schichttypTarget?.fields.startzeit ?? '—'}
+          name={schichttypTarget ? (displayNameOf('schichttypen', schichttypTarget.fields as Record<string, unknown>) || '—') : '—'}
           meta={[schichttypTarget?.fields.endzeit, schichttypTarget?.fields.bereich].filter(Boolean).join(' · ') || undefined}
           onClick={schichttypTarget && onOpenSchichttypen ? () => onOpenSchichttypen!(schichttypTarget!) : undefined}
         />
       </RecordSection>
 
-      <RecordAttachments appId={APP_IDS.SCHICHTPLANUNG} recordId={record.record_id} />
+      <RecordAttachments appId={APP_IDS.SCHICHTPLANUNG} recordId={record.record_id} readOnly={!perms.canWrite('schichtplanung')} />
     </>
   );
 }

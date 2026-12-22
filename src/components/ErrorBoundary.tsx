@@ -1,5 +1,7 @@
+import { routeHash } from '@/lib/host';
 import { Component, type ReactNode, type ErrorInfo } from 'react';
 import * as Sentry from '@sentry/react';
+import { errorTags } from '@/lib/sentry';
 import { IconAlertTriangle, IconRefresh, IconTool, IconCheck } from '@tabler/icons-react';
 import { t } from '@/i18n';
 
@@ -14,7 +16,7 @@ const REPAIR_ENDPOINT = '/claude/build/repair';
  *  to Sentry (tagged `public`), so nothing is lost on our side; the visitor
  *  just gets a plain retry. */
 function isPublicRoute(): boolean {
-  return window.location.hash.startsWith('#/public');
+  return routeHash().startsWith('#/public');
 }
 
 interface State {
@@ -47,6 +49,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     Sentry.captureException(error, {
       contexts: { react: { componentStack: info.componentStack ?? '' } },
       tags: {
+        ...errorTags(),
         appgroup_id: APPGROUP_ID,
         source: 'error_boundary',
         surface: isPublicRoute() ? 'public' : 'app',
@@ -122,10 +125,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
       // never reaches Playwright's `pageerror`, so an automated render check
       // has to look for this node in the DOM — React #310 took a whole
       // dashboard down while the build stayed green.
-      <div data-testid="error-boundary-fallback" className="flex flex-col items-center justify-center min-h-screen gap-4 p-8">
+      <div data-testid="error-boundary-fallback" className="flex flex-col items-center justify-center min-h-[var(--klar-page-height,100vh)] gap-4 p-8">
         <div className="w-12 h-12 rounded-2xl bg-destructive/10 flex items-center justify-center">
           {repairDone
-            ? <IconCheck size={22} className="text-green-500" />
+            ? <IconCheck size={22} className="text-success" />
             : <IconAlertTriangle size={22} className="text-destructive" />}
         </div>
         <div className="text-center">

@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "changes": [
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "mitarbeiter",
+      "field": "beschaeftigungsart",
+      "option": "aushilfe",
+      "old_label": {
+        "label": "Aushilfe",
+        "translations": null
+      },
+      "new_label": "Aushilfe"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "mitarbeiter",
+      "field": "beschaeftigungsart",
+      "option": "minijob",
+      "old_label": {
+        "label": "Minijob",
+        "translations": null
+      },
+      "new_label": "Minijob"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "mitarbeiter",
+      "field": "beschaeftigungsart",
+      "option": "teilzeit",
+      "old_label": {
+        "label": "Teilzeit",
+        "translations": null
+      },
+      "new_label": "Teilzeit"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "mitarbeiter",
+      "field": "beschaeftigungsart",
+      "option": "vollzeit",
+      "old_label": {
+        "label": "Vollzeit",
+        "translations": null
+      },
+      "new_label": "Vollzeit"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "schichttypen",
+      "field": "schichtfarbe",
+      "option": "blau",
+      "old_label": {
+        "label": "Blau",
+        "translations": null
+      },
+      "new_label": "Blau"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "schichttypen",
+      "field": "schichtfarbe",
+      "option": "gelb",
+      "old_label": {
+        "label": "Gelb",
+        "translations": null
+      },
+      "new_label": "Gelb"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "schichttypen",
+      "field": "schichtfarbe",
+      "option": "grau",
+      "old_label": {
+        "label": "Grau",
+        "translations": null
+      },
+      "new_label": "Grau"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "schichttypen",
+      "field": "schichtfarbe",
+      "option": "gruen",
+      "old_label": {
+        "label": "Grün",
+        "translations": null
+      },
+      "new_label": "Grün"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "schichttypen",
+      "field": "schichtfarbe",
+      "option": "orange",
+      "old_label": {
+        "label": "Orange",
+        "translations": null
+      },
+      "new_label": "Orange"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "schichttypen",
+      "field": "schichtfarbe",
+      "option": "rot",
+      "old_label": {
+        "label": "Rot",
+        "translations": null
+      },
+      "new_label": "Rot"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "schichtplanung",
+      "field": "status",
+      "option": "abwesend",
+      "old_label": {
+        "label": "Abwesend",
+        "translations": null
+      },
+      "new_label": "Abwesend"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "schichtplanung",
+      "field": "status",
+      "option": "bestaetigt",
+      "old_label": {
+        "label": "Bestätigt",
+        "translations": null
+      },
+      "new_label": "Bestätigt"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "schichtplanung",
+      "field": "status",
+      "option": "geplant",
+      "old_label": {
+        "label": "Geplant",
+        "translations": null
+      },
+      "new_label": "Geplant"
+    },
+    {
+      "kind": "label_changed",
+      "scope": "option",
+      "entity": "schichtplanung",
+      "field": "status",
+      "option": "vertretung",
+      "old_label": {
+        "label": "Vertretung",
+        "translations": null
+      },
+      "new_label": "Vertretung"
+    }
+  ],
+  "counts": {
+    "label_changed": 14
+  },
+  "harmless_only": true
+}
