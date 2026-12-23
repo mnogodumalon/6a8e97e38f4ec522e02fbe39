@@ -3,8 +3,6 @@ import { toast, Toaster } from 'sonner';
 import { useIsDark } from '@/lib/colorScheme';
 import { ownError, routeHash } from '@/lib/host';
 import { t } from '@/i18n';
-import { loadRights } from '@/lib/permissions';
-import { sendErrorReport } from '@/components/ReportError';
 
 
 /** Window `error` events that are notices, not failures — never a toast. */
@@ -183,24 +181,13 @@ export function ErrorBusProvider({ children }: { children: ReactNode }) {
       toast.error(t('repair_error_title'), { description: err.detail || err.message || t('toast_bug_desc'), duration: TOAST_DURATION_MS });
       return;
     }
-    // repairing rewrites the application: an administrator's door (rights stage 1). Anybody else — and
-    // a person whose rights are unknown — reports the error instead.
-    void loadRights().then(rights => {
-      toast.error(t('repair_error_title'), {
-        description: err.detail || err.message || t('toast_bug_desc'),
-        action: rights?.admin === true
-          ? { label: t('repair_text'), onClick: () => { void runRepair(err); } }
-          : {
-              label: t('report_error'),
-              onClick: () => {
-                void sendErrorReport({ message: err.message || err.detail, stack: err.stack }).then(ok => {
-                  if (ok) toast.success(t('report_error_sent'));
-                  else toast.error(t('report_error_failed'));
-                });
-              },
-            },
-        duration: TOAST_DURATION_MS,
-      });
+    toast.error(t('repair_error_title'), {
+      description: err.detail || err.message || t('toast_bug_desc'),
+      action: {
+        label: t('repair_text'),
+        onClick: () => { void runRepair(err); },
+      },
+      duration: TOAST_DURATION_MS,
     });
   }, []);
 

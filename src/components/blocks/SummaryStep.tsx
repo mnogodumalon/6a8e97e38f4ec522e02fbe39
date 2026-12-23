@@ -1,5 +1,4 @@
 import { useEffect, type ReactNode, useState } from 'react';
-import { AdminOnly } from '@/lib/permissions';
 import { getAppMapCached, markSeen } from '@/lib/appMap';
 import { Button } from '@/components/ui/button';
 import { IconAlertCircle, IconCheck, IconCircleDashed, IconLoader2, IconX } from '@tabler/icons-react';
@@ -227,9 +226,9 @@ export function SummaryStep({
                 <dd className="text-sm font-medium break-words min-w-0 col-span-2 @md:col-span-1 order-3 @md:order-none">{withRecordNames(row.value, t('v_record_unnamed'))}</dd>
                 <div className="justify-self-end">
                   {row.href && (
-                    <AdminOnly><a href={row.href} className="text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded" aria-label={`${t('ss_change')}: ${row.label}`}>
+                    <a href={row.href} className="text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded" aria-label={`${t('ss_change')}: ${row.label}`}>
                       {t('ss_change')}
-                    </a></AdminOnly>
+                    </a>
                   )}
                 </div>
               </div>
@@ -245,7 +244,7 @@ export function SummaryStep({
               <span className="min-w-0 flex-1">{n.question} {t('ss_notice_assumed', { value: n.assumed })} <span className="text-muted-foreground">{t('ss_notice_once')}</span></span>
               <span className="flex gap-1">
                 <button type="button" onClick={() => seenNotice(n.id)} className="rounded-lg border border-border px-3 py-1 font-semibold hover:bg-secondary">{t('ss_notice_ok')}</button>
-                <AdminOnly><a href={`#/verwaltung/anwendung?line=question:${n.id}`} className="rounded-lg px-3 py-1 font-semibold text-primary hover:underline">{t('ss_change')}</a></AdminOnly>
+                <a href={`#/verwaltung/anwendung?line=question:${n.id}`} className="rounded-lg px-3 py-1 font-semibold text-primary hover:underline">{t('ss_change')}</a>
               </span>
             </div>
           ))}

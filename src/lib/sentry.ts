@@ -9,7 +9,7 @@ const CONFIGURED_ENVIRONMENT = "";
  *  the deployment's `version.json`. Exported so `lib/stale-bundle.ts` can tell a
  *  tab that is merely older than the live deployment apart from one whose asset
  *  is genuinely gone. One source for the fact; do not inject it a second time. */
-export const BUNDLE_VERSION = "0.0.705";
+export const BUNDLE_VERSION = "0.0.706";
 const APPGROUP_ID = "6a8e97e38f4ec522e02fbe39";
 
 /** Where this bundle runs decides the environment, not the build: the same

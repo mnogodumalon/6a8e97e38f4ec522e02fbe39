@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { t, localeTag } from '@/i18n';
-import { usePermissions } from '@/lib/permissions';
 
 const APPGROUP_ID = '6a8e97e38f4ec522e02fbe39';
 const UPDATE_ENDPOINT = '/claude/build/update';
@@ -188,9 +187,6 @@ export function VersionCheck() {
   // Entwickler/Beta-Toggles leben im aufklappbaren Versions-Panel statt in
   // der Nav — normale Nutzer brauchen sie nie, Entwickler suchen sie hier.
   const { devMode, setDevMode, betaMode, setBetaMode } = useAssistantFlags();
-  // update, roll back and the switches behind the version are an administrator's doors
-  // (rights stage 1): anybody else reads the version, nothing opens
-  const { admin } = usePermissions();
   const [status, setStatus] = useState<Status>('loading');
   const [deployedVersion, setDeployedVersion] = useState('');
   const [deployedCommit, setDeployedCommit] = useState('');
@@ -548,15 +544,8 @@ export function VersionCheck() {
 
   return (
     <div>
-      {!admin && (
-        <p className="flex items-center gap-1.5 w-full px-2 py-2 text-xs text-muted-foreground" data-version-readonly="">
-          <IconClock size={13} className="shrink-0" />
-          {deployedVersion ? `v${deployedVersion}` : '—'}
-          {deployedCommit && <span className="text-muted-foreground/50">({deployedCommit})</span>}
-        </p>
-      )}
       {/* Version button — toggles panel */}
-      {admin && <button
+      <button
         onClick={() => {
           const next = !showPanel;
           setShowPanel(next);
@@ -570,7 +559,7 @@ export function VersionCheck() {
           {deployedCommit && <span className="text-muted-foreground/50">({deployedCommit})</span>}
         </span>
         <IconChevronDown size={13} className={`shrink-0 transition-transform ${showPanel ? 'rotate-180' : ''}`} />
-      </button>}
+      </button>
 
       {/* Build-Karte: ein Fremd-Build läuft — ersetzt den Update-Button,
           denn ein Update-Klick würde jetzt ohnehin nur vorgemerkt. */}
@@ -593,7 +582,7 @@ export function VersionCheck() {
       )}
 
       {/* Update banner */}
-      {admin && updateAvailable && !showPanel && buildPct === null && (
+      {updateAvailable && !showPanel && buildPct === null && (
         <button
           onClick={() => setUpdateDialogOpen(true)}
           className="flex items-center gap-2 mx-3 mt-1 px-3 py-1.5 w-[calc(100%-1.5rem)] rounded-lg text-xs font-medium text-info bg-secondary border border-info-border hover:bg-info-border/40 transition-colors"
@@ -604,7 +593,7 @@ export function VersionCheck() {
       )}
 
       {/* Versions panel */}
-      {admin && showPanel && (() => {
+      {showPanel && (() => {
         // Group deployments by branch
         const grouped = new Map<string, Deployment[]>();
         for (const d of deployments) {

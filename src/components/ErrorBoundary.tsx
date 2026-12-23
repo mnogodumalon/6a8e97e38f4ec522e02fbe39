@@ -4,7 +4,6 @@ import * as Sentry from '@sentry/react';
 import { errorTags } from '@/lib/sentry';
 import { IconAlertTriangle, IconRefresh, IconTool, IconCheck } from '@tabler/icons-react';
 import { t } from '@/i18n';
-import { RepairOrReport } from '@/components/ReportError';
 
 const APPGROUP_ID = '6a8e97e38f4ec522e02fbe39';
 const REPAIR_ENDPOINT = '/claude/build/repair';
@@ -172,8 +171,6 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
                 <IconRefresh size={14} />
                 {t('repair_reload')}
               </button>
-              {/* repairing rewrites the application: an administrator's door; anybody else reports the error */}
-              <RepairOrReport error={this.state.error} repair={
               <button
                 onClick={this.handleRepair}
                 disabled={repairing}
@@ -183,7 +180,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
                   ? <span className="inline-block w-3.5 h-3.5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                   : <IconTool size={14} />}
                 {repairing ? t('repair_running') : t('repair_text')}
-              </button>} />
+              </button>
             </>
           )}
         </div>

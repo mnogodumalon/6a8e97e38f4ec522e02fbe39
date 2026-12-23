@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import { EMBEDDED } from '@/lib/host';
 
 /**
  * Workbench section pages (PLAN C2): `#/werkzeuge`, `#/dateien`. The SPA is
@@ -22,14 +23,16 @@ function SectionLayout({ children }: { children: React.ReactNode }) {
   return (
     <div data-la-section-layout="" className="flex items-stretch gap-6 min-h-full">
       {children}
-      <la-dock
+      {/* inside the app shell the shell's own dock takes `dock:open` (the event is composed and
+          reaches both): a second column here drew every detail twice (Ci04, 22.12.2026) */}
+      {!EMBEDDED && <la-dock
         className="sticky self-start shrink-0"
         style={{
           top: 0,
           margin: 'calc(-1 * var(--la-page-vpadding, 1.5rem)) calc(-1 * var(--la-page-hpadding, 1.5rem)) calc(-1 * var(--la-page-vpadding, 1.5rem)) 0',
           height: 'var(--klar-page-height, calc(100dvh - var(--la-header-bar-height, 0px)))',
         }}
-      />
+      />}
     </div>
   );
 }

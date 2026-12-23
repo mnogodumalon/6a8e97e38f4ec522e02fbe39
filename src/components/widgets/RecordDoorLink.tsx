@@ -14,7 +14,6 @@
  *   <RecordDoorLink page="termin-abstimmen" recordId={r.record_id} />
  */
 import { useCallback, useEffect, useState } from 'react';
-import { AdminOnly } from '@/lib/permissions';
 import { Button } from '@/components/ui/button';
 import { t, tx } from '@/i18n';
 import { DOOR_PARENTS } from '@/config/plan';
@@ -144,7 +143,7 @@ export function RecordDoorLink({ page, recordId, qr = false, className, onChange
       return (
         <div className={`text-xs text-muted-foreground ${className ?? ''}`} data-record-door="not-built">
           {t('door_page_missing')}{' '}
-          <AdminOnly><a href={`#/verwaltung/anwendung?line=${encodeURIComponent(`page:${page}:failed`)}`} className="font-semibold text-primary hover:underline">{t('door_page_missing_link')}</a></AdminOnly>
+          <a href={`#/verwaltung/anwendung?line=${encodeURIComponent(`page:${page}:failed`)}`} className="font-semibold text-primary hover:underline">{t('door_page_missing_link')}</a>
         </div>
       );
     }

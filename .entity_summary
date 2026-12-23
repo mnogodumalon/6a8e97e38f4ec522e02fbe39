@@ -60,7 +60,7 @@ createRecordUrl from the service. Note the lowercase `l` in the service path.
   ◈ schichtfarbe → choice (6 options, ChoiceGroup)
   ⚙ getSchichttypen() · getSchichttypenEntry(id) · createSchichttypenEntry(fields) · updateSchichttypenEntry(id, fields) · deleteSchichttypenEntry(id) · querySchichttypen({ filter, orderby, limit, offset, fields }) · countSchichttypen(filter?)
 - Schichtplanung (schichtplanung): datum!^[date/date], mitarbeiter!^[applookup/select], schichttyp!^[applookup/select], status!^[lookup/select: geplant|bestaetigt|abwesend|vertretung], notizen^[string/textarea]
-  ≡ 3 records at build time
+  ≡ 4 records at build time
   ◈ status → choice (4 options, ChoiceGroup) · mitarbeiter → record (mitarbeiter, EntitySelectStep) · schichttyp → record (schichttypen, EntitySelectStep)
   ⚙ getSchichtplanung() · getSchichtplanungEntry(id) · createSchichtplanungEntry(fields) · updateSchichtplanungEntry(id, fields) · deleteSchichtplanungEntry(id) · querySchichtplanung({ filter, orderby, limit, offset, fields }) · countSchichtplanung(filter?)
   ✚ EnrichedSchichtplanung adds ONLY mitarbeiterName, schichttypName — via enrichSchichtplanung(schichtplanung, { mitarbeiterMap, schichttypenMap }), all maps required

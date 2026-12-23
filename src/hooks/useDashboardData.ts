@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import type { Mitarbeiter, Schichttypen, Schichtplanung } from '@/types/app';
 import { LivingAppsService } from '@/services/livingAppsService';
 import { t } from '@/i18n';
-import { loadRights, type Rights } from '@/lib/permissions';
 
 /** Dashboard data + the OPTIMISTIC-WRITE API.
  *
@@ -48,16 +47,11 @@ export function useDashboardData(options: DashboardDataOptions = {}) {
 
   // Every list on its own: a 403 is „not yours“, any other failure is an error.
   const forbiddenRef = useRef<DashboardEntity[]>([]);
-  const rightsRef = useRef<Rights | null>(null);
   const settle = useCallback((settled: PromiseSettledResult<unknown>[]) => {
-    const rights = rightsRef.current;
     const denied: DashboardEntity[] = [];
     let failure: unknown = null;
     // null = this list failed for another reason, or the tick skipped it: its current data stays
     const pick = <T,>(i: number, key: DashboardEntity): T[] | null => {
-      // a list the REPORTED rights give no read on is locked, whatever the data call answered
-      // (rights stage 1: under REST v1 "not yours" and "empty" look the same in the data)
-      if (rights && rights.lists[key]?.state === 'none') { denied.push(key); return []; }
       const s = settled[i];
       if (s.status === 'fulfilled') return s.value as T[];
       if (s.reason === SKIP) { if (forbiddenRef.current.includes(key)) denied.push(key); return null; }
@@ -77,13 +71,11 @@ export function useDashboardData(options: DashboardDataOptions = {}) {
     setError(null);
     const omit = new Set(omitKey ? omitKey.split('|') : []);
     try {
-      const [settled, rights] = await Promise.all([Promise.allSettled([
+      const failure = settle(await Promise.allSettled([
         omit.has('mitarbeiter') ? Promise.resolve([] as Mitarbeiter[]) : LivingAppsService.getMitarbeiter(),
         omit.has('schichttypen') ? Promise.resolve([] as Schichttypen[]) : LivingAppsService.getSchichttypen(),
         omit.has('schichtplanung') ? Promise.resolve([] as Schichtplanung[]) : LivingAppsService.getSchichtplanung(),
-      ]), loadRights()]);
-      rightsRef.current = rights;
-      const failure = settle(settled);
+      ]));
       if (failure) throw failure;
     } catch (err) {
       setError(err instanceof Error ? err : new Error(t('data_load_failed')));

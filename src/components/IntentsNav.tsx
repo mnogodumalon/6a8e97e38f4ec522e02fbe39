@@ -8,6 +8,7 @@ import { usePageJobs } from '@/hooks/usePageJobs';
 import { NavRows, type NavRow } from '@/components/NavRows';
 import { getAppMapCached } from '@/lib/appMap';
 import { usePermissions } from '@/lib/permissions';
+import { FLOW_ENTITIES } from '@/config/plan';
 
 /**
  * IntentsNav — the sidebar list of the dashboard's flows ("Abläufe").
@@ -56,20 +57,20 @@ export function IntentsNav() {
   const { jobs } = usePageJobs('flow', { idleMs: 60000 });
   const building = jobs.some(j => j.status === 'running' && !j.target);
 
-  const perms = usePermissions();
-  const admin = perms.admin;
   const [hasMap, setHasMap] = useState<boolean | null>(null);
   useEffect(() => {
     let on = true;
-    if (!admin) return;   // the map is an administrator's page: nobody else asks for it
     getAppMapCached().then(s => { if (on) setHasMap(!!s.map); }).catch(() => { if (on) setHasMap(false); });
     return () => { on = false; };
-  }, [admin]);
+  }, []);
 
-  // only the flows this person may run (rights stage 1): an administrator all of them, anybody else
-  // a flow whose written lists (the plan's) he may change in full; unknown rights show none
+  // a flow writes its lists: without the right to write one of them it is not offered
+  const perms = usePermissions();
   const rows = useMemo<NavRow[]>(() => {
-    const allowed = INTENTS.filter(intent => perms.canRun(intent.path.replace(/\/+$/, '').split('/').pop() ?? ''));
+    const allowed = INTENTS.filter(intent => {
+      const ents = FLOW_ENTITIES[intent.path.replace(/\/+$/, '').split('/').pop() ?? ''];
+      return !ents || ents.every(e => perms.canWrite(e));
+    });
     const items: NavRow[] = allowed.map(intent => {
       const Icon = intent.icon;
       return {
@@ -80,11 +81,10 @@ export function IntentsNav() {
         here: location.pathname === intent.path,
       };
     });
-    if ((pending || building) && admin) {
+    if (pending || building) {
       items.push({ key: 'pending', title: t('intents_pending'), pending: true });
     }
-    // the doors that change the application: administrators only
-    if (admin) items.push({
+    items.push({
       key: 'manage',
       title: t('ia_manage'),
       url: `#${MANAGE_PATH}`,
@@ -93,7 +93,7 @@ export function IntentsNav() {
     });
     // „Deine Anwendung“ only when there is a map: a dashboard that was never
     // orchestrated (legacy, or the update flow added the page) has nothing to show there
-    if (admin && hasMap !== false) {
+    if (hasMap !== false) {
       items.push({
         key: 'map',
         title: t('am_nav'),
@@ -104,7 +104,7 @@ export function IntentsNav() {
       });
     }
     return items;
-  }, [location.pathname, pending, building, hasMap, perms.status, admin]);
+  }, [location.pathname, pending, building, hasMap, perms]);
 
   const onSelect = (row: NavRow, e: MouseEvent<HTMLAnchorElement>) => {
     // Plain left click → SPA navigation; modifier clicks keep the href.

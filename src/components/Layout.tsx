@@ -6,8 +6,6 @@ import { IntentsNav } from '@/components/IntentsNav';
 import { Button } from '@/components/ui/button';
 import { VersionCheck } from '@/components/VersionCheck';
 import { PlanNotice } from '@/components/PlanNotice';
-import { RightsGuard } from '@/components/RightsGuard';
-import { usePermissions } from '@/lib/permissions';
 // Sprachwechsel kommt aus der Plattform-Topnav: sie schreibt <html lang>,
 // src/i18n beobachtet das Attribut und LocaleGate remountet den Baum.
 import { t, appgroupLabel } from '@/i18n';
@@ -30,8 +28,6 @@ const WORKBENCH_ROWS: ReadonlyArray<readonly [string, readonly string[]]> = [
 export function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
-  // the doors that change the application are an administrator's (rights stage 1)
-  const perms = usePermissions();
   const [authError, setAuthError] = useState(false);
   const drawerRef = useRef<HTMLElement>(null);
   const [embeddedFooter] = useState(() => shellFooter());
@@ -246,8 +242,8 @@ export function Layout() {
             </div>
           ) : (
             <>
-              {location.pathname === '/' && perms.admin && <PlanNotice />}
-              <RightsGuard><Outlet /></RightsGuard>
+              {location.pathname === '/' && <PlanNotice />}
+              <Outlet />
             </>
           )}
         </main>

@@ -1,5 +1,4 @@
 import { useState, useMemo, useEffect, useRef, useId, type ReactNode } from 'react';
-import { AdminOnly } from '@/lib/permissions';
 import { IconSearch, IconChevronRight, IconCheck, IconPlus, IconLoader2 } from '@tabler/icons-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -136,8 +135,6 @@ export interface EntitySelectStepBaseProps {
   loading?: boolean;
   /** Load/search error to show (from useRecordSearch). */
   error?: string | null;
-  /** The platform refused the read (from useRecordSearch): the list says so and offers nothing. */
-  denied?: boolean;
   /** The rule that narrows this pick, as a sentence ("Nur wo Status ist Aktiv"),
    *  with the link to the page that changes it — from the flow hook's `.select`. */
   hint?: { text: string; href?: string } | null;
@@ -259,7 +256,6 @@ export function EntitySelectStep({
   onSearch,
   loading = false,
   error = null,
-  denied = false,
   hint = null,
   avatar = 'initials',
 }: EntitySelectStepProps) {
@@ -381,11 +377,7 @@ export function EntitySelectStep({
       : entity
         ? t('sel_empty_entity', { entity: entityLabel(entity) })
         : t('no_results'));
-  const emptyBlock = denied ? (
-    <div className="text-center py-12 text-muted-foreground" role="status" data-journey-denied="" data-journey-entity={entity ?? ''}>
-      <p className="text-sm">{t('rights_list_denied')}</p>
-    </div>
-  ) : (
+  const emptyBlock = (
     <div className="text-center py-12 text-muted-foreground" role="status" data-journey-empty="" data-journey-entity={entity ?? ''}>
       {emptyIcon && <div className="mb-3 flex justify-center opacity-40">{emptyIcon}</div>}
       <p className="text-sm">{emptyReason}</p>
@@ -419,7 +411,7 @@ export function EntitySelectStep({
   const hintLine = hint?.text ? (
     <p className="text-xs text-muted-foreground" data-journey-hint="">
       {hint.text}
-      {hint.href && <AdminOnly> · <a href={hint.href} className="text-primary hover:underline">{t('am_change')}</a></AdminOnly>}
+      {hint.href && <> · <a href={hint.href} className="text-primary hover:underline">{t('am_change')}</a></>}
     </p>
   ) : null;
 

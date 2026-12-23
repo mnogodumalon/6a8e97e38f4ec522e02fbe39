@@ -3,7 +3,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { IconAlertCircle, IconTool, IconRefresh, IconCheck } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { t } from '@/i18n';
-import { RepairOrReport } from '@/components/ReportError';
 
 /**
  * DashboardStates — pre-generated loading/error surfaces for DashboardOverview.
@@ -129,14 +128,12 @@ export function DashboardError({ error, onRetry }: { error: Error; onRetry: () =
       </div>
       <div className="flex gap-2">
         <Button variant="outline" size="sm" onClick={onRetry} disabled={repairing}>{t('retry')}</Button>
-        {/* repairing rewrites the application: an administrator's door; anybody else reports the error */}
-        <RepairOrReport error={error} repair={
         <Button size="sm" onClick={handleRepair} disabled={repairing}>
           {repairing
             ? <span className="inline-block w-3.5 h-3.5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin mr-1" />
             : <IconTool size={14} className="mr-1" />}
           {repairing ? t('repair_running') : t('repair_text')}
-        </Button>} />
+        </Button>
       </div>
       {repairFailed && <p className="text-sm text-destructive">{t('repair_failed')}</p>}
     </div>
