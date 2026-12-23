@@ -1948,7 +1948,7 @@ export const LABELS: Record<CoreLocale, LabelBundle> = {
           "startzeit": "Start Time",
           "endzeit": "End Time",
           "bereich": "Area / Department",
-          "schichtfarbe": "Color Label",
+          "schichtfarbe": "Color Code",
           "beschreibung": "Description",
           "schichtname": "Shift Name"
         },
